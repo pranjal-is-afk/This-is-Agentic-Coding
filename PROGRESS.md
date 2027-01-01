@@ -7,11 +7,13 @@
   - Expanded `src/data/projects.ts` with all 5 projects (`SAT-SA` largest, `Bridger`, `esol.fps`, `DupClean`, `BLING CHAOS`) + `ABOUT_CONTENT`, drafting Problem / What I built / What I learned from real repo READMEs and `Bling-Chaos-Demo-` source files.
   - Added `src/components/cover-previews.tsx` with all 5 under-1s micro-previews (hover/focus on desktop, plays on open on phone): SAT-SA missing-tick outline, Bridger EN/DE flip, DupClean two-tile merge, esol.fps settling frame-time spikes, BLING CHAOS bracelet turn.
   - Added `src/app/about/page.tsx` and static routes for all 5 projects (`/work/sat-sa`, `/work/bridger`, `/work/esol-fps`, `/work/dupclean`, `/work/bling-chaos`, `/about`).
-  - Added optimized, metadata-free WebP cut-outs under `public/desk/` (cropped + tiny isolated corner sparkle blobs removed via connected-components filter):
+  - Added optimized, metadata-free WebP cut-outs under `public/desk/` (cropped + tiny isolated corner artifacts removed via connected-components filter):
     - `notebook.webp` (334×452, from `notepad_and_pen.png`) → interactive Notebook opening `/about/`
     - `mouse.webp` (238×386, from `mouse.png`) → beside `esol.fps`
     - `laptop.webp` (588×409, from `drumsticks.png`, which actually shows a clean closed silver laptop lid)
-    - Kept **Drumsticks** (with hover twitch + Web Audio tom fill `src/lib/audio.ts`) and **Headphones** (strictly non-clickable until audio samples exist) as plain labeled shapes; skipped typo-ridden `lap.png` and watermarked wood-bg `headphones.png`.
+    - `headphones.webp` (345×360, from `sony.png`) → strictly non-clickable until real before/after audio samples exist
+    - `drumsticks.webp` (480×46, from `american_maple.png`) → hover twitch + Web Audio tom fill (`src/lib/audio.ts`)
+    - Kept `lap.png` out (garbled typos).
   - Installed `@bklit/heatmap-chart`, `@bklit/bar-chart`, and `@bklit/y-axis` via shadcn CLI (`components.json`, `src/lib/utils.ts`), overriding `:root` `--chart-*` tokens to match the desk palette (zero purple/neon defaults).
   - Saved real aggregated commit counts (dates & counts only, ZERO emails) in `src/data/commits.json` across `sat-sa` (3), `Bridger` (4), `DupClean` (4), and `Bling-Chaos-Demo-` (5) matching `pranjal-is-afk`, `dynosource`, `DynosusXD` (`16` commits on `5` active days in Jun–Dec 2026).
   - Built `src/components/portfolio-charts.tsx`: `CommitHeatmap` inside About and `FpsComparisonChart` inside `esol.fps` plotting the exact 6 supplied Valorant readings (`1920×1080`, Skirmish mode / The Range: before `20, 24, 32, 28, 26, 36`, after `82, 90, 95, 92, 100, 96`).
@@ -27,9 +29,9 @@
 - **Git authors:** `pranjal-is-afk`, `dynosource`, `DynosusXD`.
 
 ## Open items / notes for review
-- **Approve drafted case-study copy** in `src/data/projects.ts` for `SAT-SA`, `Bridger`, `DupClean`, `esol.fps`, and `BLING CHAOS`.
-- **`BLING CHAOS` deployment link:** `https://pranjal-is-afk.github.io/Bling-Chaos-Demo-/` (and double-slash variant) returned HTTP **404** when checked (GitHub Pages API also returned 404), so it is not listed as live yet. Also its README is still default Next.js boilerplate.
-- **Real overhead photos:** Current cut-outs (`mouse.webp`, `notebook.webp`, `laptop.webp`) had faint isolated corner sparkle blobs stripped cleanly; replace them (plus add real drumsticks and headphones photos if desired) once photographed.
+- **Drafted case-study copy:** On **hold** per Pranjal (keep `draftNote` visible until approved).
+- **`BLING CHAOS` Netlify URL:** `https://bling-chaos-demo.netlify.app` added to `projects.ts`; returned HTTP **401** (`app.netlify.com/edge-access` login wall) when checked on `2027-01-01` — Pranjal will want to make the Netlify site public before sharing widely.
+- **Real overhead photos:** `sony.png` and `american_maple.png` look like clean product cut-outs; swap all 5 with overhead personal photos whenever ready (note `lap.png` was skipped due to typos).
 
 ## Next (Phase 3 — Terminal)
 - Load `JetBrains Mono` strictly inside the terminal component.

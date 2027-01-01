@@ -199,6 +199,10 @@ export const PROJECTS: readonly ProjectEntry[] = [
         label: "github.com/pranjal-is-afk/Bling-Chaos-Demo-",
         href: "https://github.com/pranjal-is-afk/Bling-Chaos-Demo-",
       },
+      {
+        label: "bling-chaos-demo.netlify.app",
+        href: "https://bling-chaos-demo.netlify.app",
+      },
     ],
     sections: [
       {
@@ -215,7 +219,7 @@ export const PROJECTS: readonly ProjectEntry[] = [
       },
     ],
     draftNote:
-      "Drafted from repository source files (README was default Next.js boilerplate). GitHub Pages URL pranjal-is-afk.github.io/Bling-Chaos-Demo-/ returned HTTP 404 when checked, so it is not listed as live yet.",
+      "Drafted from repository source files (on hold pending wording approval). Netlify URL returned HTTP 401 (login/access protection) when checked on 2027-01-01.",
   },
 ] as const;
 

@@ -480,43 +480,21 @@ function DrumsticksObject({
       }
       whileTap={shouldReduceMotion ? undefined : { rotate: 4, scale: 0.97 }}
       transition={{ duration: 0.16, ease: "easeOut" }}
-      style={{ transformOrigin: "20% 50%", borderRadius: 28 }}
-      className="flex h-full min-h-[76px] w-full cursor-pointer flex-col justify-between border border-dashed border-line bg-shape/85 px-4 py-3 text-left text-ink-muted hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent"
+      style={{ transformOrigin: "20% 50%", borderRadius: 20 }}
+      className="group flex h-full min-h-[76px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-2 text-left text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent"
       aria-label="Play a short drum fill"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-display text-sm font-medium text-ink/85">
-          Drumsticks
-        </span>
-        <span className="text-[11px] text-ink-muted">
-          {hitCount > 0 ? "Fill played" : "Tap for fill"}
-        </span>
-      </div>
-      {/* Simple paired stick lines until real overhead photo arrives */}
-      <div aria-hidden="true" className="mt-2 flex flex-col gap-1.5">
-        <motion.span
-          animate={
-            shouldReduceMotion
-              ? undefined
-              : hovered
-                ? { x: 2, rotate: -1.5 }
-                : { x: 0, rotate: 0 }
-          }
-          transition={{ duration: 0.14 }}
-          className="block h-1.5 w-3/4 rounded-full bg-ink/25"
-        />
-        <motion.span
-          animate={
-            shouldReduceMotion
-              ? undefined
-              : hovered
-                ? { x: -1, rotate: 2 }
-                : { x: 0, rotate: 0 }
-          }
-          transition={{ duration: 0.14 }}
-          className="block h-1.5 w-2/3 rounded-full bg-ink/20"
-        />
-      </div>
+      <img
+        src="/desk/drumsticks.webp"
+        alt="Pair of Dolphin American Maple 7A drumsticks"
+        width={480}
+        height={46}
+        className="w-full max-w-[260px] h-auto object-contain select-none cutout-shadow"
+        draggable={false}
+      />
+      <span className="text-[11px] text-ink-muted">
+        {hitCount > 0 ? "Drumsticks · Fill played" : "Drumsticks · tap for fill"}
+      </span>
     </motion.button>
   );
 }
@@ -834,15 +812,19 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
 
           {/* Headphones — strictly non-clickable until real before/after audio samples arrive */}
           <div
-            className="pointer-events-none flex min-h-[76px] select-none flex-col justify-between border border-dashed border-line bg-shape/75 px-4 py-3 text-ink-muted md:col-start-7 md:col-span-3 md:row-start-2 md:min-h-0"
-            style={{ borderRadius: 28 }}
+            className="pointer-events-none flex min-h-[110px] select-none flex-col items-center justify-center py-1 text-ink-muted md:col-start-7 md:col-span-3 md:row-start-2 md:min-h-0 md:py-0"
             aria-label="Headphones — Edit and mix inactive until audio samples are supplied"
           >
-            <span className="font-display text-sm font-medium text-ink/70">
-              Headphones
-            </span>
-            <span className="mt-1 text-xs leading-snug text-ink-muted">
-              Edit and mix · waiting on samples
+            <img
+              src="/desk/headphones.webp"
+              alt="Black over-ear headphones"
+              width={345}
+              height={360}
+              className="h-24 w-auto object-contain opacity-90 select-none md:h-24 cutout-shadow"
+              draggable={false}
+            />
+            <span className="mt-0.5 text-[11px] leading-tight text-ink-muted">
+              Headphones · waiting on samples
             </span>
           </div>
 
