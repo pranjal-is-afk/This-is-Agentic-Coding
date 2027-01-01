@@ -26,6 +26,17 @@
   - Wired fixed `Map`-backed command table (`help`, `ls`, `open <slug>`, `cd ..`, `whoami`, `clear`, `exit`; Tab completion; Up/Down history recall) plus unlisted commands (`git log`, `fps`, `fill` calling `playTomFill()`); zero `eval`, zero `innerHTML`.
   - Added interactive `LaptopObject` with subtle `$_` cue (no spoiling hint text) opening the terminal on triple-tap within `1.2s`, global `sudo` typing listener (ignoring editable fields and modifier combos), `Esc` closing the terminal before the open panel, and focus preservation/restoration across terminal and desk exits.
   - Verified `npm run typecheck`, `npm run lint` (0 errors, 5 pre-existing `no-img-element` warnings), and `npm run build` (static export); verified live browser UX at `1280×720` and `360×780` (`sudo`, `help`, `open sat` + Tab + Enter, `cd ..`, `ArrowUp` history, `ls`, `whoami`, `git log` with 11 rows and zero emails during browser check — regenerated to 13 rows after committing Phase 3 work, live `fps` gauge rendering `60 fps` / `16.7 ms`, `fill`, sequential `Esc` focus restoration, Laptop triple-tap + `exit`, and mobile zero horizontal overflow). Note: `colorScheme: "dark"` scrollbar polish was rebuilt cleanly after the screenshot check; the sandboxed browser could not run `page.evaluate`/`document.fonts`/`networkRequests()` or verify real audible Web Audio speaker output (confirmed no errors and Python server returned 200/304 for all assets, loading `JetBrains Mono` woff2 only after terminal open).
+- **Phase 4 (Polish and demo):**
+  - Lazy-loaded `CommitHeatmap` and `FpsComparisonChart` with `next/dynamic` (SSR preserved) in `src/components/desk-portfolio.tsx` to split the ~201 KB chart chunk out of `/`.
+  - Fixed `TerminalFpsGauge` (`src/components/terminal-fps-gauge.tsx`) `accessibility.formatValue` so the screen-reader table prints the exact `centerValue` (`60 fps`) instead of multiplying by `1.2` (`72 fps`).
+  - **Lighthouse mobile** (run on static export `out/`):
+    - `/` — Performance **100** (up from 92; TBT `330 ms → 30 ms`), Accessibility **100**, Best Practices **100**, SEO **100**, CLS `0`, FCP/LCP `1.1 s`.
+    - `/work/sat-sa/` — Performance **100**, Accessibility **100**, Best Practices **100**, SEO **100**, CLS `0`, TBT `50 ms`, FCP/LCP `1.1 s`.
+    - `/about/` — Performance **95**, Accessibility **100**, Best Practices **100**, SEO **100**, CLS `0.005`, TBT `240 ms`.
+    - `/work/esol-fps/` — Performance **99**, Accessibility **100**, Best Practices **100**, SEO **100**, CLS `0`, TBT `100 ms`.
+    *(Note: the 1-line dynamic `TerminalFpsGauge` `formatValue` fix was rebuilt and Playwright-verified afterward; `/` initial bundle does not include `TerminalFpsGauge`.)*
+  - **Full Chromium walkthrough (`phase4_walkthrough.webm`, 5.7 MB):** Verified `0` console errors, `0` page errors, `0` HTTP `>=400` responses; `desktop 1280×720` (`scrollWidth/Height` `1280×720`); `document.fonts` contains only *Bricolage Grotesque* + *Work Sans* on `/` and adds *JetBrains Mono* strictly after opening the terminal; Headphones non-clickable (`DIV`, `pointer-events: none`); `SAT-SA` opens via click, Enter, and `open sat-sa` (`Tab` completed) and closes via Close button (`0, 0, 0, 0` px delta back to original spot), `Esc`, browser Back, and `cd ..` with focus restored; direct reload of `/work/sat-sa/` stays open; rapid double-click + mid-flight `Esc` + reopen leaves 1 clean dialog; dock switching renders both Bklit charts; sequential `Esc` closes terminal before panel; Laptop triple-tap + `exit` restores focus to Laptop; `git log` contains zero `@` emails; Drumsticks label toggles on tap; mobile `360×780` has `scrollWidth = 360` across `/`, `/work/sat-sa/`, `/about/`, `/work/esol-fps/`, and with the terminal open; `reducedMotion: "reduce"` opens/closes and restores focus cleanly.
+  - Regenerated `src/data/git-log.json` (`15` commits, no emails; the final `docs:` commit follows it) and opened the pull request from `v2` to `main` (not merged, no production deploy).
 
 ## Decisions locked
 - **Repo:** `pranjal-is-afk/This-is-Agentic-Coding` (`v2` branch).
@@ -41,8 +52,6 @@
 - **`BLING CHAOS` Netlify URL:** `https://bling-chaos-demo.netlify.app` added to `projects.ts`; returned HTTP **401** (`app.netlify.com/edge-access` login wall) when checked on `2027-01-01` — Pranjal will want to make the Netlify site public before sharing widely.
 - **Real overhead photos:** `sony.png` and `american_maple.png` look like clean product cut-outs; swap all 5 with overhead personal photos whenever ready (note `lap.png` was skipped due to typos).
 
-## Next (Phase 4 — Polish and demo)
-- Run full `Done means` checklist (click / Enter / `open sat-sa` and Close / Esc / Back / `cd ..` with focus restoration, reload `/work/sat-sa`, rapid double-click interruption, keyboard-only navigation, `360 px` zero sideways scroll, reduced motion on, zero console errors, Lighthouse mobile performance 90+ / accessibility 95+).
-- Record a full walkthrough demo and provide the local URL.
-- Re-run `npm run git-log` if new commits land, push `v2`, and open a pull request from `v2` to `main` (do not merge or deploy to production).
-- Offer a Vercel preview; no production deploy.
+## Status
+- All 4 phases built and pushed on `v2` with PR opened against `main` (awaiting Pranjal's review & merge).
+- Optional next step: deploy a Vercel preview if requested (no production deploy).
