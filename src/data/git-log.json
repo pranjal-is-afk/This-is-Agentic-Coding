@@ -1,6 +1,21 @@
 {
-  "count": 15,
+  "count": 18,
   "commits": [
+    {
+      "hash": "35ca900",
+      "date": "2027-01-01",
+      "subject": "docs: finalize approved case-study copy and update BLING CHAOS link"
+    },
+    {
+      "hash": "442a8da",
+      "date": "2027-01-01",
+      "subject": "Merge pull request #1 from pranjal-is-afk/v2"
+    },
+    {
+      "hash": "887133a",
+      "date": "2027-01-01",
+      "subject": "docs: update git-log data and record Phase 4 verification in PROGRESS.md"
+    },
     {
       "hash": "35e32c2",
       "date": "2027-01-01",

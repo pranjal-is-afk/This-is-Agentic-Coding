@@ -48,10 +48,13 @@
 - **Git authors:** `pranjal-is-afk`, `dynosource`, `DynosusXD`.
 
 ## Open items / notes for review
-- **Drafted case-study copy:** On **hold** per Pranjal (keep `draftNote` visible until approved).
-- **`BLING CHAOS` Netlify URL:** `https://bling-chaos-demo.netlify.app` added to `projects.ts`; returned HTTP **401** (`app.netlify.com/edge-access` login wall) when checked on `2027-01-01` — Pranjal will want to make the Netlify site public before sharing widely.
-- **Real overhead photos:** `sony.png` and `american_maple.png` look like clean product cut-outs; swap all 5 with overhead personal photos whenever ready (note `lap.png` was skipped due to typos).
+- **Case-study copy:** Approved on `2027-01-01`; `draftNote` removed from `SAT-SA`, `Bridger`, `DupClean`, and `BLING CHAOS`.
+- **`BLING CHAOS` live link:** Updated to `https://pranjal-is-afk.github.io/Bling-Chaos-Demo-/` (verified `HTTP/2 200` on `2027-01-01`).
+- **Desk cut-out photos:** Pranjal confirmed the current cut-outs are his originals (note `lap.png` is not present in the repo/Drive and was skipped in Phase 2 due to garbled typos; current `laptop.webp` is the clean closed silver lid).
+- **Edit and mix + Headphones:** Waiting for Pranjal to upload `before.mp3` and `after.mp3` into `public/audio/` (and confirm the public track label with no client project name).
+- **Real-speaker Web Audio check:** Deferred until after deployment.
 
 ## Status
-- All 4 phases built and pushed on `v2` with PR opened against `main` (awaiting Pranjal's review & merge).
-- Optional next step: deploy a Vercel preview if requested (no production deploy).
+- PR #1 merged to `main` (`442a8da`).
+- Post-merge copy approval & `BLING CHAOS` link update pushed on `v2` (PR #2 opened; awaiting review & merge).
+- Next: await Edit and mix MP3 uploads + deployment target choice.
