@@ -48,14 +48,13 @@
 - **Git authors:** `pranjal-is-afk`, `dynosource`, `DynosusXD`.
 
 ## Open items / notes for review
-- **Case-study copy:** Approved on `2027-01-01`; `draftNote` removed from `SAT-SA`, `Bridger`, `DupClean`, and `BLING CHAOS` (PR #2 merged at `9410d97`).
-- **`BLING CHAOS` live link:** Updated to `https://pranjal-is-afk.github.io/Bling-Chaos-Demo-/` (verified `HTTP/2 200`).
-- **`lap.png` laptop image:** Inspected on `2027-01-01` — appears AI-generated with typos (`Pravjal Thakur`, `exct.fps`, `cape look`, `Sinm Fill`) and exposes the terminal easter egg on screen (`S_Terminal`, `$_terminal`). Kept out per `BRIEF.md` (no AI-generated images); retaining clean closed silver `public/desk/laptop.webp` unless a real overhead photo is supplied.
-- **Edit and mix + Headphones:** Created `public/audio/` (tracked via `.gitkeep`). Waiting for Pranjal to upload `before.mp3` and `after.mp3`; public label will stay neutral (no client project names). Headphones remain non-clickable until the MP3s arrive.
-- **Deployment (Cloudflare Pages):** Added `.node-version` (`22`) and `public/_headers` (immutable cache on `/_next/static/*`, 30-day cache on `/desk/*` and `/audio/*`, basic security headers). Ready for Cloudflare Pages (`npm run build` → `out`).
-- **Real-speaker Web Audio check:** Deferred until after deployment.
+- **Case-study copy:** Approved on `2027-01-01`; `draftNote` removed (PR #2 merged at `9410d97`).
+- **`BLING CHAOS` live link:** `https://pranjal-is-afk.github.io/Bling-Chaos-Demo-/` (verified `HTTP/2 200`).
+- **Personalized laptop (`public/desk/laptop.webp`):** Patched all typos on `lap.png` programmatically with Pillow (`Pranjal Thakur`, `esol.fps`, `Terminal`, `Drum Fill`, `$ cat pranjal_ascii.txt`, `$_`, `caps lock`, plus warm brass dot next to `Bling Chaos` — zero new AI generation), removed the isolated corner sparkle, cropped symmetrically (`723×751`, stripped metadata WebP). Note: `BRIEF.md` originally forbade AI-generated images, updated here explicitly per Pranjal's request.
+- **Edit and mix + Headphones:** Unlocked! Removed the two duplicate MP3 files with project names from `public/desk/` (note: earlier git history still contains those two filenames on `main`, though they are gone from `HEAD` and future deploys). Built `src/components/edit-and-mix-player.tsx` + `/edit-and-mix/` with neutral label (`Guitar sample · 24 Apr 2025 · 163 BPM`), synced dual-`<audio>` A/B toggle, real Web Audio decoded 88-bar waveforms (`public/audio/before.mp3`, `public/audio/after.mp3`, `1:50`), keyboard scrubbing, and terminal `open edit-and-mix` / `ls` integration.
+- **Cloudflare deploy fix:** Build log showed Cloudflare ran `npx wrangler deploy` (Workers build) instead of Pages static deploy, causing Wrangler to auto-run `@opennextjs/cloudflare migrate` (SSR) and crash on missing `.next/standalone`. Added `wrangler.jsonc` configured for **Workers Static Assets** (`directory: "./out"`, `html_handling: "force-trailing-slash"`, `not_found_handling: "404-page"`).
+- **Real-speaker Web Audio check:** Deferred until after live Cloudflare deployment.
 
 ## Status
-- PR #1 (`442a8da`) and PR #2 (`9410d97`) merged to `main`.
-- Cloudflare Pages config + `public/audio/` folder pushed on `v2` (PR #3 opened; awaiting review & merge).
-- Next: connect repo in Cloudflare Pages, upload `before.mp3` and `after.mp3` into `public/audio/`, then unlock Headphones / Edit and mix panel.
+- PR #1 (`442a8da`), PR #2 (`9410d97`), and PR #3 (`136fd1d`) merged to `main`.
+- `wrangler.jsonc` fix, patched `laptop.webp`, duplicate MP3 cleanup, and Edit and mix panel pushed on `v2` (PR #4 opened; merging to `main` triggers Cloudflare deploy).
