@@ -19,11 +19,19 @@
   - Built `src/components/portfolio-charts.tsx`: `CommitHeatmap` inside About and `FpsComparisonChart` inside `esol.fps` plotting the exact 6 supplied Valorant readings (`1920×1080`, Skirmish mode / The Range: before `20, 24, 32, 28, 26, 36`, after `82, 90, 95, 92, 100, 96`).
   - Verified desktop `1280×720` fits all 5 cards + all 5 objects cleanly (`scrollHeight: 720, scrollWidth: 1280`), mobile `360×780` zero horizontal overflow (`360/360`), zero console errors, zero failed HTTP requests under both `reducedMotion="no-preference"` and `"reduce"`, all exits, focus restoration, drumsticks tap, direct reloads, and both Bklit SVG charts rendered cleanly.
 
+- **Phase 3 (Terminal):**
+  - Added `scripts/generate-git-log.mjs` (`npm run git-log`) writing `src/data/git-log.json` (`hash`, `date`, `subject` only; zero emails; keeps committed JSON if `.git` is unavailable).
+  - Installed `@bklit/gauge-chart` via shadcn CLI (`src/components/charts/gauge.tsx` and supporting files) and built `src/components/terminal-fps-gauge.tsx` sampling real `requestAnimationFrame` delta times with desk-palette zones (terracotta `#e09377`, ochre `#c9a56b`, teal `#8fc0ce`).
+  - Built `src/components/desk-terminal.tsx` (dynamically imported via `next/dynamic` with `ssr: false` so `JetBrains Mono`, gauge code, and `git-log.json` stay out of `out/index.html` until opened). Styled in matte ink (`#1e1d1a`, `colorScheme: "dark"`) with warm parchment text and teal/terracotta accents (no neon green).
+  - Wired fixed `Map`-backed command table (`help`, `ls`, `open <slug>`, `cd ..`, `whoami`, `clear`, `exit`; Tab completion; Up/Down history recall) plus unlisted commands (`git log`, `fps`, `fill` calling `playTomFill()`); zero `eval`, zero `innerHTML`.
+  - Added interactive `LaptopObject` with subtle `$_` cue (no spoiling hint text) opening the terminal on triple-tap within `1.2s`, global `sudo` typing listener (ignoring editable fields and modifier combos), `Esc` closing the terminal before the open panel, and focus preservation/restoration across terminal and desk exits.
+  - Verified `npm run typecheck`, `npm run lint` (0 errors, 5 pre-existing `no-img-element` warnings), and `npm run build` (static export); verified live browser UX at `1280×720` and `360×780` (`sudo`, `help`, `open sat` + Tab + Enter, `cd ..`, `ArrowUp` history, `ls`, `whoami`, `git log` with 11 rows and zero emails during browser check — regenerated to 13 rows after committing Phase 3 work, live `fps` gauge rendering `60 fps` / `16.7 ms`, `fill`, sequential `Esc` focus restoration, Laptop triple-tap + `exit`, and mobile zero horizontal overflow). Note: `colorScheme: "dark"` scrollbar polish was rebuilt cleanly after the screenshot check; the sandboxed browser could not run `page.evaluate`/`document.fonts`/`networkRequests()` or verify real audible Web Audio speaker output (confirmed no errors and Python server returned 200/304 for all assets, loading `JetBrains Mono` woff2 only after terminal open).
+
 ## Decisions locked
 - **Repo:** `pranjal-is-afk/This-is-Agentic-Coding` (`v2` branch).
 - **Real project name:** `BLING CHAOS` (replaces placeholder "Grace"); slug `bling-chaos`.
 - **Contact email:** `pranjalthakur.cse@outlook.com`.
-- **Typography:** *Bricolage Grotesque* + *Work Sans* (*JetBrains Mono* strictly for Phase 3 terminal).
+- **Typography:** *Bricolage Grotesque* + *Work Sans* (*JetBrains Mono* loaded strictly inside `desk-terminal.tsx` with `preload: false`).
 - **Kokonut `Morph Popover`:** Skipped.
 - **Headphones / Edit and mix:** Non-clickable and hidden until real before/after audio samples exist.
 - **Git authors:** `pranjal-is-afk`, `dynosource`, `DynosusXD`.
@@ -33,8 +41,8 @@
 - **`BLING CHAOS` Netlify URL:** `https://bling-chaos-demo.netlify.app` added to `projects.ts`; returned HTTP **401** (`app.netlify.com/edge-access` login wall) when checked on `2027-01-01` — Pranjal will want to make the Netlify site public before sharing widely.
 - **Real overhead photos:** `sony.png` and `american_maple.png` look like clean product cut-outs; swap all 5 with overhead personal photos whenever ready (note `lap.png` was skipped due to typos).
 
-## Next (Phase 3 — Terminal)
-- Load `JetBrains Mono` strictly inside the terminal component.
-- Add subtle `$_` cue on the Laptop cut-out; open on typing `sudo` anywhere or tapping the Laptop three times.
-- Implement fixed-table commands (`help`, `ls`, `open <slug>`, `cd ..`, `whoami`, `clear`, `exit`; Tab completion, Up history) plus unlisted commands (`git log` from committed script-generated JSON with no emails, `fps` live Bklit `@bklit/gauge-chart`, `fill` calling `playTomFill()`).
-- Ensure `Esc` closes the terminal before the open panel; no `eval`, no `innerHTML`.
+## Next (Phase 4 — Polish and demo)
+- Run full `Done means` checklist (click / Enter / `open sat-sa` and Close / Esc / Back / `cd ..` with focus restoration, reload `/work/sat-sa`, rapid double-click interruption, keyboard-only navigation, `360 px` zero sideways scroll, reduced motion on, zero console errors, Lighthouse mobile performance 90+ / accessibility 95+).
+- Record a full walkthrough demo and provide the local URL.
+- Re-run `npm run git-log` if new commits land, push `v2`, and open a pull request from `v2` to `main` (do not merge or deploy to production).
+- Offer a Vercel preview; no production deploy.

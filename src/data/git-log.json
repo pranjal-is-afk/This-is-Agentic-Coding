@@ -1,0 +1,70 @@
+{
+  "count": 13,
+  "commits": [
+    {
+      "hash": "ca4cd2c",
+      "date": "2027-01-01",
+      "subject": "feat: add desk terminal with live FPS gauge, commands, and laptop trigger"
+    },
+    {
+      "hash": "84ea0d9",
+      "date": "2027-01-01",
+      "subject": "chore: install Bklit gauge chart and add git-log generator script"
+    },
+    {
+      "hash": "2005927",
+      "date": "2027-01-01",
+      "subject": "feat: add headphones and drumsticks cut-outs and BLING CHAOS Netlify link"
+    },
+    {
+      "hash": "57d7629",
+      "date": "2027-01-01",
+      "subject": "docs: record Phase 2 completion and open review items in PROGRESS.md"
+    },
+    {
+      "hash": "002dd0e",
+      "date": "2027-01-01",
+      "subject": "feat: fill desk with 5 projects, covers, About notebook, dock, and charts"
+    },
+    {
+      "hash": "2af39d8",
+      "date": "2027-01-01",
+      "subject": "feat: add all project drafts, About content, commit data, audio fill, and cut-outs"
+    },
+    {
+      "hash": "a3aca3f",
+      "date": "2027-01-01",
+      "subject": "chore: install Bklit heatmap, bar, and y-axis charts with desk palette tokens"
+    },
+    {
+      "hash": "1080c54",
+      "date": "2027-01-01",
+      "subject": "docs: record Phase 1 completion and Phase 2 image QA in PROGRESS.md"
+    },
+    {
+      "hash": "4bbd3e1",
+      "date": "2027-01-01",
+      "subject": "feat: prove desk layoutId morph, dock switch, exits, and reduced motion"
+    },
+    {
+      "hash": "6acf12d",
+      "date": "2027-01-01",
+      "subject": "chore: scaffold Next.js 16 static export with Tailwind v4 and Motion"
+    },
+    {
+      "hash": "b07da09",
+      "date": "2027-01-01",
+      "subject": "docs: add AGENTS.md rules and gitignore"
+    },
+    {
+      "hash": "2451785",
+      "date": "2026-12-31",
+      "subject": "chore: start portfolio from the brief"
+    },
+    {
+      "hash": "ae43b8e",
+      "date": "2026-12-29",
+      "subject": "Initial commit"
+    }
+  ]
+}
