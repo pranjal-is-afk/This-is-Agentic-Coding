@@ -80,8 +80,6 @@ export const PROJECTS: readonly ProjectEntry[] = [
         body: "Designing for air-gapped environments forces strict discipline on data dependencies, schema enforcement, and auditability — if a supervisor cannot trace why a flag fired back to the exact rule or feature values offline, the score is not actionable.",
       },
     ],
-    draftNote:
-      "Drafted from the SAT-SA README for review — confirm wording before marking final.",
   },
   {
     slug: "bridger",
@@ -113,8 +111,6 @@ export const PROJECTS: readonly ProjectEntry[] = [
         body: "Removing small friction points — single language selection, automatic direction detection, and GEMINI_API_KEY env-var support — matters as much as the prompt itself for a tool you keep open beside a chat window.",
       },
     ],
-    draftNote:
-      "Drafted from the Bridger README for review — confirm wording before marking final.",
   },
   {
     slug: "esol-fps",
@@ -181,8 +177,6 @@ export const PROJECTS: readonly ProjectEntry[] = [
         body: "Good cleanup tools put human review between detection and deletion — explicit guardrails (size pre-filtering, CSV editing, dry runs, and ignoring system/empty/reparse files) build far more trust than one-click wiping.",
       },
     ],
-    draftNote:
-      "Drafted from the DupClean README for review — confirm wording before marking final.",
   },
   {
     slug: "bling-chaos",
@@ -200,8 +194,8 @@ export const PROJECTS: readonly ProjectEntry[] = [
         href: "https://github.com/pranjal-is-afk/Bling-Chaos-Demo-",
       },
       {
-        label: "bling-chaos-demo.netlify.app",
-        href: "https://bling-chaos-demo.netlify.app",
+        label: "pranjal-is-afk.github.io/Bling-Chaos-Demo-",
+        href: "https://pranjal-is-afk.github.io/Bling-Chaos-Demo-/",
       },
     ],
     sections: [
@@ -218,8 +212,6 @@ export const PROJECTS: readonly ProjectEntry[] = [
         body: "Pairing 3D canvas stages with conventional App Router pages and modals requires keeping route state, motion timing, and static fallbacks decoupled so navigation stays responsive.",
       },
     ],
-    draftNote:
-      "Drafted from repository source files (on hold pending wording approval). Netlify URL returned HTTP 401 (login/access protection) when checked on 2027-01-01.",
   },
 ] as const;
 
