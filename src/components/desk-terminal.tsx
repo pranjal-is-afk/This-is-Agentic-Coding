@@ -57,6 +57,7 @@ const LISTED_COMMANDS = [
 const ALL_SLUGS: readonly PanelId[] = [
   ...PROJECTS.map((project) => project.slug),
   "about",
+  "edit-and-mix",
 ];
 
 type TerminalEntry =
@@ -96,7 +97,7 @@ const COMMAND_TABLE = new Map<string, CommandHandler>([
         [
           "help           list available commands",
           "ls             list desk items",
-          "open <slug>    open a project card or about",
+          "open <slug>    open a project card, about, or edit-and-mix",
           "cd ..          return to the desk",
           "whoami         about Pranjal Thakur",
           "clear          clear terminal output",
@@ -114,6 +115,7 @@ const COMMAND_TABLE = new Map<string, CommandHandler>([
       const rows = PROJECTS.map(
         (p) => `${p.slug.padEnd(13)} ${p.title} — ${p.role}`
       );
+      rows.push(`${"edit-and-mix".padEnd(13)} Edit and mix — Before/after audio`);
       rows.push(`${"about".padEnd(13)} About — Notebook & contact`);
       ctx.appendLines(rows, "normal");
     },
@@ -129,6 +131,11 @@ const COMMAND_TABLE = new Map<string, CommandHandler>([
       if (target === "about") {
         ctx.onOpenPanel("about");
         ctx.appendLines(["opening /about/"], "accent");
+        return;
+      }
+      if (target === "edit-and-mix") {
+        ctx.onOpenPanel("edit-and-mix");
+        ctx.appendLines(["opening /edit-and-mix/"], "accent");
         return;
       }
       const project = getProjectBySlug(target);
@@ -210,6 +217,7 @@ const COMMAND_TABLE = new Map<string, CommandHandler>([
 function getPromptLabel(activePanel: PanelId | null): string {
   if (activePanel === null) return "~ $";
   if (activePanel === "about") return "~/about $";
+  if (activePanel === "edit-and-mix") return "~/edit-and-mix $";
   return `~/work/${activePanel} $`;
 }
 

@@ -19,6 +19,7 @@ import dynamic from "next/dynamic";
 import { CoverPreview } from "@/components/cover-previews";
 import {
   ABOUT_CONTENT,
+  EDIT_AND_MIX_CONTENT,
   PROJECTS,
   getPanelPath,
   getProjectBySlug,
@@ -37,6 +38,12 @@ const CommitHeatmap = dynamic(() =>
 const FpsComparisonChart = dynamic(() =>
   import("@/components/portfolio-charts").then((mod) => ({
     default: mod.FpsComparisonChart,
+  }))
+);
+
+const EditAndMixPlayer = dynamic(() =>
+  import("@/components/edit-and-mix-player").then((mod) => ({
+    default: mod.EditAndMixPlayer,
   }))
 );
 
@@ -64,6 +71,7 @@ const FADE_OUT = { duration: 0.16, ease: "easeOut" as const };
 
 const ALL_PANEL_IDS: readonly PanelId[] = [
   ...PROJECTS.map((p) => p.slug),
+  "edit-and-mix",
   "about",
 ];
 
@@ -559,21 +567,168 @@ function LaptopObject({
       <span className="relative inline-block">
         <img
           src="/desk/laptop.webp"
-          alt="Laptop lid"
-          width={588}
-          height={409}
+          alt="Open laptop showing ASCII portrait and menu bar"
+          width={723}
+          height={751}
           className="h-32 w-auto object-contain select-none md:h-36 lg:h-40 cutout-shadow"
           draggable={false}
         />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute right-2.5 bottom-2 select-none font-display text-[11px] font-medium tracking-[-0.02em] text-ink/55 transition-colors group-hover:text-ink/80"
-        >
-          $_
-        </span>
       </span>
       <span className="mt-1 text-[11px] text-ink-muted">Laptop</span>
     </motion.button>
+  );
+}
+
+function HeadphonesCard({
+  mode,
+  shouldReduceMotion,
+  registerRef,
+  onOpen,
+  onKeyMove,
+}: {
+  mode: "desk" | "dock";
+  shouldReduceMotion: boolean | null;
+  registerRef: (id: PanelId, el: HTMLAnchorElement | null) => void;
+  onOpen: (id: PanelId, mode: "desk" | "dock") => void;
+  onKeyMove: (e: KeyboardEvent<HTMLAnchorElement>, id: PanelId) => void;
+}) {
+  const [engaged, setEngaged] = useState(false);
+  const isDock = mode === "dock";
+
+  const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    onOpen("edit-and-mix", mode);
+  };
+
+  if (isDock) {
+    return (
+      <a
+        ref={(el) => registerRef("edit-and-mix", el)}
+        href="/edit-and-mix/"
+        onClick={handleClick}
+        onKeyDown={(e) => {
+          if (
+            e.key === "Enter" &&
+            !e.metaKey &&
+            !e.ctrlKey &&
+            !e.shiftKey &&
+            !e.altKey
+          ) {
+            e.preventDefault();
+            onOpen("edit-and-mix", mode);
+            return;
+          }
+          onKeyMove(e, "edit-and-mix");
+        }}
+        onPointerEnter={() => setEngaged(true)}
+        onPointerLeave={() => setEngaged(false)}
+        onFocus={() => setEngaged(true)}
+        onBlur={() => setEngaged(false)}
+        className="group block w-full shrink-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        aria-label="Switch to Edit and mix"
+      >
+        <motion.div
+          layoutId={shouldReduceMotion ? undefined : "card-edit-and-mix"}
+          transition={{
+            layout: getLayoutTransition(shouldReduceMotion),
+            scale: shouldReduceMotion ? { duration: 0 } : QUICK_LIFT_SPRING,
+          }}
+          animate={
+            shouldReduceMotion ? undefined : engaged ? { scale: 1.025 } : { scale: 1 }
+          }
+          style={{ borderRadius: 12 }}
+          className="relative flex min-h-[52px] flex-col justify-between border border-line bg-card px-3 py-2 text-left shadow-card-rest md:min-h-[60px] md:px-3 md:py-2"
+        >
+          <motion.div
+            aria-hidden="true"
+            style={{ borderRadius: 12 }}
+            animate={{ opacity: engaged ? 1 : 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="pointer-events-none absolute inset-0 shadow-card-lifted"
+          />
+          <motion.div
+            layout={shouldReduceMotion ? false : "position"}
+            className="relative z-10 flex items-center gap-2"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-block h-2 w-2 shrink-0 rounded-full bg-accent"
+            />
+            <span className="truncate font-display text-sm font-semibold text-ink">
+              Edit & mix
+            </span>
+          </motion.div>
+          <motion.span
+            layout={shouldReduceMotion ? false : "position"}
+            className="relative z-10 mt-0.5 hidden truncate text-[11px] leading-tight text-ink-muted md:block"
+          >
+            Headphones
+          </motion.span>
+        </motion.div>
+      </a>
+    );
+  }
+
+  return (
+    <a
+      ref={(el) => registerRef("edit-and-mix", el)}
+      href="/edit-and-mix/"
+      onClick={handleClick}
+      onKeyDown={(e) => {
+        if (
+          e.key === "Enter" &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.shiftKey &&
+          !e.altKey
+        ) {
+          e.preventDefault();
+          onOpen("edit-and-mix", mode);
+          return;
+        }
+        onKeyMove(e, "edit-and-mix");
+      }}
+      onPointerEnter={() => setEngaged(true)}
+      onPointerLeave={() => setEngaged(false)}
+      onFocus={() => setEngaged(true)}
+      onBlur={() => setEngaged(false)}
+      className="group flex h-full w-full flex-col items-center justify-center rounded-2xl p-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+      aria-label="Open Edit and mix (headphones)"
+    >
+      <motion.div
+        layoutId={shouldReduceMotion ? undefined : "card-edit-and-mix"}
+        transition={{
+          layout: getLayoutTransition(shouldReduceMotion),
+          scale: shouldReduceMotion ? { duration: 0 } : QUICK_LIFT_SPRING,
+          y: shouldReduceMotion ? { duration: 0 } : QUICK_LIFT_SPRING,
+        }}
+        animate={
+          shouldReduceMotion
+            ? undefined
+            : engaged
+              ? { scale: 1.04, y: -3 }
+              : { scale: 1, y: 0 }
+        }
+        whileTap={shouldReduceMotion ? undefined : { scale: 0.985, y: 0 }}
+        style={{ borderRadius: 12 }}
+        className="relative flex flex-col items-center justify-center"
+      >
+        <img
+          src="/desk/headphones.webp"
+          alt="Black over-ear headphones"
+          width={345}
+          height={360}
+          className="h-24 w-auto object-contain select-none md:h-24 cutout-shadow"
+          draggable={false}
+        />
+        <span className="mt-0.5 rounded-full border border-line/80 bg-card/90 px-2.5 py-0.5 text-[11px] font-medium text-ink/85">
+          Edit & mix · Headphones
+        </span>
+      </motion.div>
+    </a>
   );
 }
 
@@ -837,6 +992,8 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
     }
     if (activePanel === "about") {
       document.title = "About — Pranjal Thakur";
+    } else if (activePanel === "edit-and-mix") {
+      document.title = "Edit and mix — Pranjal Thakur";
     } else {
       const project = getProjectBySlug(activePanel);
       document.title = project
@@ -925,10 +1082,11 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
   );
 
   const activeProject =
-    activePanel && activePanel !== "about"
+    activePanel && activePanel !== "about" && activePanel !== "edit-and-mix"
       ? getProjectBySlug(activePanel) ?? null
       : null;
   const isAboutOpen = activePanel === "about";
+  const isEditAndMixOpen = activePanel === "edit-and-mix";
 
   const dockedIds = activePanel
     ? ALL_PANEL_IDS.filter((id) => id !== activePanel)
@@ -1011,22 +1169,22 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
             )}
           </div>
 
-          {/* Headphones — strictly non-clickable until real before/after audio samples arrive */}
-          <div
-            className="pointer-events-none flex min-h-[110px] select-none flex-col items-center justify-center py-1 text-ink-muted md:col-start-7 md:col-span-3 md:row-start-2 md:min-h-0 md:py-0"
-            aria-label="Headphones — Edit and mix inactive until audio samples are supplied"
-          >
-            <img
-              src="/desk/headphones.webp"
-              alt="Black over-ear headphones"
-              width={345}
-              height={360}
-              className="h-24 w-auto object-contain opacity-90 select-none md:h-24 cutout-shadow"
-              draggable={false}
-            />
-            <span className="mt-0.5 text-[11px] leading-tight text-ink-muted">
-              Headphones · waiting on samples
-            </span>
+          {/* Headphones -> opens Edit and mix (unlocked with real before/after samples) */}
+          <div className="min-w-0 md:col-start-7 md:col-span-3 md:row-start-2 md:min-h-0">
+            {activePanel !== null ? (
+              <div
+                aria-hidden="true"
+                className="h-full min-h-[110px] w-full rounded-xl border border-dashed border-line/70 bg-desk-edge/40 md:min-h-0"
+              />
+            ) : (
+              <HeadphonesCard
+                mode="desk"
+                shouldReduceMotion={shouldReduceMotion}
+                registerRef={registerDeskRef}
+                onOpen={openPanel}
+                onKeyMove={(e, id) => handleKeyMove(e, id, "desk")}
+              />
+            )}
           </div>
 
           {/* Mouse cut-out beside esol.fps */}
@@ -1098,6 +1256,23 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
                       className="min-w-[112px] shrink-0 md:min-w-0 md:w-full"
                     >
                       <NotebookCard
+                        mode="dock"
+                        shouldReduceMotion={shouldReduceMotion}
+                        registerRef={registerDockRef}
+                        onOpen={openPanel}
+                        onKeyMove={(e, itemId) => handleKeyMove(e, itemId, "dock")}
+                      />
+                    </div>
+                  );
+                }
+
+                if (id === "edit-and-mix") {
+                  return (
+                    <div
+                      key="edit-and-mix"
+                      className="min-w-[122px] shrink-0 md:min-w-0 md:w-full"
+                    >
+                      <HeadphonesCard
                         mode="dock"
                         shouldReduceMotion={shouldReduceMotion}
                         registerRef={registerDockRef}
@@ -1181,14 +1356,20 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
                         style={{
                           backgroundColor: activeProject
                             ? activeProject.accentHex
-                            : "#1e1d1a",
+                            : isEditAndMixOpen
+                              ? "#2f5d6b"
+                              : "#1e1d1a",
                         }}
                       />
                       <h2
                         id="desk-panel-title"
                         className="truncate font-display text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl md:text-4xl"
                       >
-                        {activeProject ? activeProject.title : "About"}
+                        {activeProject
+                          ? activeProject.title
+                          : isEditAndMixOpen
+                            ? "Edit and mix"
+                            : "About"}
                       </h2>
                     </motion.div>
 
@@ -1197,7 +1378,13 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
                       type="button"
                       onClick={() => closePanel()}
                       className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-desk/70 px-3 text-sm font-medium text-ink hover:bg-desk-edge focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      aria-label={`Close ${activeProject ? activeProject.title : "About"}`}
+                      aria-label={`Close ${
+                        activeProject
+                          ? activeProject.title
+                          : isEditAndMixOpen
+                            ? "Edit and mix"
+                            : "About"
+                      }`}
                     >
                       <CloseIcon />
                       <span>Close</span>
@@ -1211,7 +1398,29 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
                   layoutScroll
                   className="min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8 md:py-7"
                 >
-                  {isAboutOpen ? (
+                  {isEditAndMixOpen ? (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0.16, ease: "easeOut" }
+                          : { duration: 0.2, delay: 0.22, ease: "easeOut" }
+                      }
+                      className="flex max-w-[66ch] flex-col gap-6"
+                    >
+                      <div>
+                        <p className="text-lg leading-relaxed text-ink sm:text-xl">
+                          {EDIT_AND_MIX_CONTENT.lead}
+                        </p>
+                        <p className="mt-2 text-[15px] leading-relaxed text-ink/85 sm:text-base">
+                          {EDIT_AND_MIX_CONTENT.description}
+                        </p>
+                      </div>
+
+                      <EditAndMixPlayer />
+                    </motion.div>
+                  ) : isAboutOpen ? (
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}

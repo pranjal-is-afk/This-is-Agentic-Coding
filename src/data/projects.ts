@@ -5,7 +5,7 @@ export type ProjectSlug =
   | "esol-fps"
   | "bling-chaos";
 
-export type PanelId = ProjectSlug | "about";
+export type PanelId = ProjectSlug | "about" | "edit-and-mix";
 
 export interface CaseStudySection {
   heading: string;
@@ -238,6 +238,18 @@ export const ABOUT_CONTENT = {
   education: "B.Tech CSE (AI/ML), Rungta International Skills University.",
 } as const;
 
+export const EDIT_AND_MIX_CONTENT = {
+  lead: "Video editing and mixing for musicians and creators.",
+  description:
+    "Toggle between the unmixed recording and the mastered mix below while playback stays synced at the same moment.",
+  sample: {
+    title: "Guitar sample",
+    subtitle: "24 Apr 2025 · 163 BPM · Stereo MP3",
+    beforeSrc: "/audio/before.mp3",
+    afterSrc: "/audio/after.mp3",
+  },
+} as const;
+
 export function getProjectBySlug(slug: string): ProjectEntry | undefined {
   return PROJECTS.find((project) => project.slug === slug);
 }
@@ -245,6 +257,7 @@ export function getProjectBySlug(slug: string): ProjectEntry | undefined {
 export function parsePanelIdFromPath(pathname: string): PanelId | null {
   const normalized = pathname.replace(/\/+$/, "");
   if (normalized === "/about") return "about";
+  if (normalized === "/edit-and-mix") return "edit-and-mix";
   const match = /^\/work\/([^/]+)$/.exec(normalized);
   if (!match) return null;
   const project = getProjectBySlug(match[1]);
@@ -252,5 +265,7 @@ export function parsePanelIdFromPath(pathname: string): PanelId | null {
 }
 
 export function getPanelPath(id: PanelId): string {
-  return id === "about" ? "/about/" : `/work/${id}/`;
+  if (id === "about") return "/about/";
+  if (id === "edit-and-mix") return "/edit-and-mix/";
+  return `/work/${id}/`;
 }
