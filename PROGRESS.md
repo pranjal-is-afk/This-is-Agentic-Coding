@@ -48,13 +48,14 @@
 - **Git authors:** `pranjal-is-afk`, `dynosource`, `DynosusXD`.
 
 ## Open items / notes for review
-- **Case-study copy:** Approved on `2027-01-01`; `draftNote` removed from `SAT-SA`, `Bridger`, `DupClean`, and `BLING CHAOS`.
-- **`BLING CHAOS` live link:** Updated to `https://pranjal-is-afk.github.io/Bling-Chaos-Demo-/` (verified `HTTP/2 200` on `2027-01-01`).
-- **Desk cut-out photos:** Pranjal confirmed the current cut-outs are his originals (note `lap.png` is not present in the repo/Drive and was skipped in Phase 2 due to garbled typos; current `laptop.webp` is the clean closed silver lid).
-- **Edit and mix + Headphones:** Waiting for Pranjal to upload `before.mp3` and `after.mp3` into `public/audio/` (and confirm the public track label with no client project name).
+- **Case-study copy:** Approved on `2027-01-01`; `draftNote` removed from `SAT-SA`, `Bridger`, `DupClean`, and `BLING CHAOS` (PR #2 merged at `9410d97`).
+- **`BLING CHAOS` live link:** Updated to `https://pranjal-is-afk.github.io/Bling-Chaos-Demo-/` (verified `HTTP/2 200`).
+- **`lap.png` laptop image:** Inspected on `2027-01-01` — appears AI-generated with typos (`Pravjal Thakur`, `exct.fps`, `cape look`, `Sinm Fill`) and exposes the terminal easter egg on screen (`S_Terminal`, `$_terminal`). Kept out per `BRIEF.md` (no AI-generated images); retaining clean closed silver `public/desk/laptop.webp` unless a real overhead photo is supplied.
+- **Edit and mix + Headphones:** Created `public/audio/` (tracked via `.gitkeep`). Waiting for Pranjal to upload `before.mp3` and `after.mp3`; public label will stay neutral (no client project names). Headphones remain non-clickable until the MP3s arrive.
+- **Deployment (Cloudflare Pages):** Added `.node-version` (`22`) and `public/_headers` (immutable cache on `/_next/static/*`, 30-day cache on `/desk/*` and `/audio/*`, basic security headers). Ready for Cloudflare Pages (`npm run build` → `out`).
 - **Real-speaker Web Audio check:** Deferred until after deployment.
 
 ## Status
-- PR #1 merged to `main` (`442a8da`).
-- Post-merge copy approval & `BLING CHAOS` link update pushed on `v2` (PR #2 opened; awaiting review & merge).
-- Next: await Edit and mix MP3 uploads + deployment target choice.
+- PR #1 (`442a8da`) and PR #2 (`9410d97`) merged to `main`.
+- Cloudflare Pages config + `public/audio/` folder pushed on `v2` (PR #3 opened; awaiting review & merge).
+- Next: connect repo in Cloudflare Pages, upload `before.mp3` and `after.mp3` into `public/audio/`, then unlock Headphones / Edit and mix panel.
