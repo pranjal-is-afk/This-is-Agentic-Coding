@@ -15,6 +15,7 @@ import {
   useDragControls,
   useReducedMotion,
 } from "motion/react";
+import dynamic from "next/dynamic";
 import { CoverPreview } from "@/components/cover-previews";
 import {
   CommitHeatmap,
@@ -30,6 +31,14 @@ import {
   type ProjectEntry,
 } from "@/data/projects";
 import { playTomFill } from "@/lib/audio";
+
+const DeskTerminal = dynamic(
+  () =>
+    import("@/components/desk-terminal").then((mod) => ({
+      default: mod.DeskTerminal,
+    })),
+  { ssr: false }
+);
 
 const MORPH_SPRING = {
   type: "spring" as const,
@@ -499,8 +508,70 @@ function DrumsticksObject({
   );
 }
 
+function LaptopObject({
+  shouldReduceMotion,
+  buttonRef,
+  onTripleTap,
+}: {
+  shouldReduceMotion: boolean | null;
+  buttonRef: (el: HTMLButtonElement | null) => void;
+  onTripleTap: () => void;
+}) {
+  const tapStateRef = useRef<{ count: number; lastAt: number }>({
+    count: 0,
+    lastAt: 0,
+  });
+
+  const handleClick = () => {
+    const now = performance.now();
+    const withinWindow = now - tapStateRef.current.lastAt <= 1200;
+    const nextCount = withinWindow ? tapStateRef.current.count + 1 : 1;
+
+    if (nextCount >= 3) {
+      tapStateRef.current = { count: 0, lastAt: 0 };
+      onTripleTap();
+      return;
+    }
+
+    tapStateRef.current = { count: nextCount, lastAt: now };
+  };
+
+  return (
+    <motion.button
+      ref={buttonRef}
+      type="button"
+      onClick={handleClick}
+      whileHover={shouldReduceMotion ? undefined : { scale: 1.015 }}
+      whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
+      transition={{ duration: 0.14, ease: "easeOut" }}
+      style={{ borderRadius: 16 }}
+      className="group flex cursor-pointer flex-col items-center justify-center rounded-2xl p-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent"
+      aria-label="Laptop"
+    >
+      <span className="relative inline-block">
+        <img
+          src="/desk/laptop.webp"
+          alt="Laptop lid"
+          width={588}
+          height={409}
+          className="h-32 w-auto object-contain select-none md:h-36 lg:h-40 cutout-shadow"
+          draggable={false}
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2.5 bottom-2 select-none font-display text-[11px] font-medium tracking-[-0.02em] text-ink/55 transition-colors group-hover:text-ink/80"
+        >
+          $_
+        </span>
+      </span>
+      <span className="mt-1 text-[11px] text-ink-muted">Laptop</span>
+    </motion.button>
+  );
+}
+
 export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
   const [activePanel, setActivePanel] = useState<PanelId | null>(initialPanel);
+  const [terminalOpen, setTerminalOpen] = useState(false);
   const [mobileCoverPanel, setMobileCoverPanel] = useState<PanelId | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const isMobile = useIsMobile();
@@ -510,11 +581,17 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
   const dockCardRefs = useRef<Partial<Record<PanelId, HTMLAnchorElement | null>>>({});
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const panelBodyRef = useRef<HTMLDivElement | null>(null);
+  const laptopButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const lastActiveRef = useRef<PanelId | null>(initialPanel);
   const wasOpenRef = useRef<boolean>(initialPanel !== null);
   const pendingBackRef = useRef(false);
   const reopenedRef = useRef<PanelId | null>(null);
+
+  const terminalOpenedByRef = useRef<"laptop" | "sudo" | null>(null);
+  const terminalNavigatedRef = useRef(false);
+  const skipNextPanelFocusRef = useRef(false);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const registerDeskRef = useCallback(
     (id: PanelId, el: HTMLAnchorElement | null) => {
@@ -530,9 +607,59 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
     []
   );
 
+  const registerLaptopRef = useCallback((el: HTMLButtonElement | null) => {
+    laptopButtonRef.current = el;
+  }, []);
+
+  const openTerminal = useCallback((source: "laptop" | "sudo") => {
+    terminalOpenedByRef.current = source;
+    terminalNavigatedRef.current = false;
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setTerminalOpen(true);
+  }, []);
+
+  const closeTerminal = useCallback(() => {
+    setTerminalOpen(false);
+    const currentPanel = activePanel;
+    const openedBy = terminalOpenedByRef.current;
+    const navigated = terminalNavigatedRef.current;
+    const prevEl = previousFocusRef.current;
+    const lastId = lastActiveRef.current;
+
+    requestAnimationFrame(() => {
+      if (currentPanel !== null) {
+        closeButtonRef.current?.focus({ preventScroll: true });
+        return;
+      }
+      if (navigated && lastId) {
+        deskCardRefs.current[lastId]?.focus({ preventScroll: false });
+        return;
+      }
+      if (openedBy === "laptop") {
+        laptopButtonRef.current?.focus({ preventScroll: false });
+        return;
+      }
+      if (prevEl && prevEl.isConnected && prevEl !== document.body) {
+        prevEl.focus({ preventScroll: false });
+      }
+    });
+  }, [activePanel]);
+
   const openPanel = useCallback(
-    (id: PanelId, source: "desk" | "dock") => {
+    (
+      id: PanelId,
+      source: "desk" | "dock",
+      options?: { preserveFocus?: boolean }
+    ) => {
       if (activePanel === id) return;
+
+      if (options?.preserveFocus) {
+        skipNextPanelFocusRef.current = true;
+        terminalNavigatedRef.current = true;
+      }
 
       lastActiveRef.current = id;
       setMobileCoverPanel(null);
@@ -565,31 +692,39 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
     [activePanel]
   );
 
-  const closePanel = useCallback(() => {
-    if (activePanel === null) return;
+  const closePanel = useCallback(
+    (options?: { preserveFocus?: boolean }) => {
+      if (activePanel === null) return;
 
-    lastActiveRef.current = activePanel;
-    setMobileCoverPanel(null);
-    setActivePanel(null);
+      if (options?.preserveFocus) {
+        skipNextPanelFocusRef.current = true;
+        terminalNavigatedRef.current = true;
+      }
 
-    if (typeof window === "undefined") return;
-    if (reopenedRef.current !== null) {
-      reopenedRef.current = null;
-      return;
-    }
+      lastActiveRef.current = activePanel;
+      setMobileCoverPanel(null);
+      setActivePanel(null);
 
-    const state = window.history.state as HistoryDeskState | null;
-    if (state?.deskEntry && (state.depth ?? 0) > 0 && !pendingBackRef.current) {
-      pendingBackRef.current = true;
-      window.history.back();
-    } else if (window.location.pathname !== "/") {
-      window.history.pushState(
-        { deskEntry: true, depth: 0 } satisfies HistoryDeskState,
-        "",
-        "/"
-      );
-    }
-  }, [activePanel]);
+      if (typeof window === "undefined") return;
+      if (reopenedRef.current !== null) {
+        reopenedRef.current = null;
+        return;
+      }
+
+      const state = window.history.state as HistoryDeskState | null;
+      if (state?.deskEntry && (state.depth ?? 0) > 0 && !pendingBackRef.current) {
+        pendingBackRef.current = true;
+        window.history.back();
+      } else if (window.location.pathname !== "/") {
+        window.history.pushState(
+          { deskEntry: true, depth: 0 } satisfies HistoryDeskState,
+          "",
+          "/"
+        );
+      }
+    },
+    [activePanel]
+  );
 
   // Play cover micro-preview briefly when a project panel opens on phones.
   useEffect(() => {
@@ -626,18 +761,65 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  // Esc closes the open panel.
+  // Typing `sudo` anywhere outside editable fields opens the terminal.
   useEffect(() => {
-    if (!activePanel) return;
+    if (terminalOpen) return;
+
+    let buffer = "";
+    let lastAt = 0;
+
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        closePanel();
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
       }
+
+      if (e.key.length !== 1 || !/^[a-z]$/i.test(e.key)) {
+        buffer = "";
+        return;
+      }
+
+      const now = performance.now();
+      if (now - lastAt > 2000) {
+        buffer = "";
+      }
+      lastAt = now;
+      buffer = (buffer + e.key.toLowerCase()).slice(-4);
+
+      if (buffer === "sudo") {
+        buffer = "";
+        e.preventDefault();
+        openTerminal("sudo");
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [terminalOpen, openTerminal]);
+
+  // Esc closes the terminal before the open panel.
+  useEffect(() => {
+    if (!terminalOpen && !activePanel) return;
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      if (terminalOpen) {
+        closeTerminal();
+        return;
+      }
+      closePanel();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activePanel, closePanel]);
+  }, [terminalOpen, activePanel, closeTerminal, closePanel]);
 
   // Sync tab title and prevent background scroll while open.
   useEffect(() => {
@@ -661,15 +843,22 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
     };
   }, [activePanel]);
 
-  // Focus Close on open; restore focus to active card on close.
+  // Focus Close on open; restore focus to active card on close (unless terminal owns focus).
   useEffect(() => {
     if (activePanel !== null) {
       if (!wasOpenRef.current) {
         wasOpenRef.current = true;
+        if (skipNextPanelFocusRef.current) {
+          skipNextPanelFocusRef.current = false;
+          return;
+        }
         const id = requestAnimationFrame(() => {
           closeButtonRef.current?.focus({ preventScroll: true });
         });
         return () => cancelAnimationFrame(id);
+      }
+      if (skipNextPanelFocusRef.current) {
+        skipNextPanelFocusRef.current = false;
       }
       if (panelBodyRef.current) {
         panelBodyRef.current.scrollTop = 0;
@@ -679,6 +868,10 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
 
     if (wasOpenRef.current) {
       wasOpenRef.current = false;
+      if (skipNextPanelFocusRef.current) {
+        skipNextPanelFocusRef.current = false;
+        return;
+      }
       const idToFocus = lastActiveRef.current;
       if (idToFocus) {
         const id = requestAnimationFrame(() => {
@@ -840,17 +1033,13 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
             />
           </div>
 
-          {/* Laptop cut-out (from uploaded closed lid file; terminal arrives in Phase 3) */}
+          {/* Laptop cut-out — subtle $_ cue, opens terminal on triple-tap */}
           <div className="flex flex-col items-center justify-center py-1 md:col-start-5 md:col-span-4 md:row-start-4 md:row-span-2 md:py-0">
-            <img
-              src="/desk/laptop.webp"
-              alt="Laptop lid"
-              width={588}
-              height={409}
-              className="h-32 w-auto object-contain select-none md:h-36 lg:h-40 cutout-shadow"
-              draggable={false}
+            <LaptopObject
+              shouldReduceMotion={shouldReduceMotion}
+              buttonRef={registerLaptopRef}
+              onTripleTap={() => openTerminal("laptop")}
             />
-            <span className="mt-1 text-[11px] text-ink-muted">Laptop</span>
           </div>
 
           {/* Drumsticks — twitch on hover, synthesized tom fill on tap */}
@@ -869,7 +1058,7 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_OUT}
-            onClick={closePanel}
+            onClick={() => closePanel()}
             className="fixed inset-0 z-30 bg-ink/28"
             aria-hidden="true"
           />
@@ -998,7 +1187,7 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
                     <button
                       ref={closeButtonRef}
                       type="button"
-                      onClick={closePanel}
+                      onClick={() => closePanel()}
                       className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-desk/70 px-3 text-sm font-medium text-ink hover:bg-desk-edge focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       aria-label={`Close ${activeProject ? activeProject.title : "About"}`}
                     >
@@ -1138,6 +1327,24 @@ export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
               </motion.section>
             </motion.div>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Easter-egg terminal overlay (lives above desk and open panels) */}
+      <AnimatePresence>
+        {terminalOpen && (
+          <DeskTerminal
+            key="desk-terminal"
+            activePanel={activePanel}
+            reducedMotion={shouldReduceMotion}
+            onOpenPanel={(id) =>
+              openPanel(id, activePanel ? "dock" : "desk", {
+                preserveFocus: true,
+              })
+            }
+            onClosePanel={() => closePanel({ preserveFocus: true })}
+            onExit={closeTerminal}
+          />
         )}
       </AnimatePresence>
     </LayoutGroup>
