@@ -31,5 +31,5 @@ export default async function WorkProjectPage({
   const { slug } = await params;
   const project = getProjectBySlug(slug);
   if (!project) notFound();
-  return <DeskPortfolio initialSlug={project.slug} />;
+  return <DeskPortfolio initialPanel={project.slug} />;
 }

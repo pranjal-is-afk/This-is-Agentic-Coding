@@ -15,14 +15,21 @@ import {
   useDragControls,
   useReducedMotion,
 } from "motion/react";
+import { CoverPreview } from "@/components/cover-previews";
 import {
-  DESK_OBJECTS,
+  CommitHeatmap,
+  FpsComparisonChart,
+} from "@/components/portfolio-charts";
+import {
+  ABOUT_CONTENT,
   PROJECTS,
+  getPanelPath,
   getProjectBySlug,
-  parseProjectSlugFromPath,
+  parsePanelIdFromPath,
+  type PanelId,
   type ProjectEntry,
-  type ProjectSlug,
 } from "@/data/projects";
+import { playTomFill } from "@/lib/audio";
 
 const MORPH_SPRING = {
   type: "spring" as const,
@@ -38,13 +45,18 @@ const QUICK_LIFT_SPRING = {
 
 const FADE_OUT = { duration: 0.16, ease: "easeOut" as const };
 
+const ALL_PANEL_IDS: readonly PanelId[] = [
+  ...PROJECTS.map((p) => p.slug),
+  "about",
+];
+
 interface HistoryDeskState {
   deskEntry?: boolean;
   depth?: number;
 }
 
 interface DeskPortfolioProps {
-  initialSlug: ProjectSlug | null;
+  initialPanel: PanelId | null;
 }
 
 function getLayoutTransition(shouldReduceMotion: boolean | null) {
@@ -104,35 +116,10 @@ function ArrowUpRightIcon() {
   );
 }
 
-function DeskObjectShape({
-  label,
-  note,
-  radiusPx,
-  className,
-}: {
-  label: string;
-  note: string;
-  radiusPx: number;
-  className: string;
-}) {
-  return (
-    <div
-      className={`pointer-events-none flex select-none flex-col justify-between border border-dashed border-line bg-shape/80 px-4 py-3 text-ink-muted ${className}`}
-      style={{ borderRadius: radiusPx === 999 ? 28 : radiusPx }}
-      aria-label={`${label} — ${note}`}
-    >
-      <span className="font-display text-sm font-medium text-ink/75">
-        {label}
-      </span>
-      <span className="mt-1 text-xs leading-snug text-ink-muted">{note}</span>
-    </div>
-  );
-}
-
 function ProjectCard({
   project,
   mode,
-  isLargest,
+  variant,
   shouldReduceMotion,
   registerRef,
   onOpen,
@@ -140,11 +127,11 @@ function ProjectCard({
 }: {
   project: ProjectEntry;
   mode: "desk" | "dock";
-  isLargest: boolean;
+  variant: "hero" | "medium" | "compact";
   shouldReduceMotion: boolean | null;
-  registerRef: (slug: ProjectSlug, el: HTMLAnchorElement | null) => void;
-  onOpen: (slug: ProjectSlug, mode: "desk" | "dock") => void;
-  onKeyMove: (e: KeyboardEvent<HTMLAnchorElement>, slug: ProjectSlug) => void;
+  registerRef: (id: PanelId, el: HTMLAnchorElement | null) => void;
+  onOpen: (id: PanelId, mode: "desk" | "dock") => void;
+  onKeyMove: (e: KeyboardEvent<HTMLAnchorElement>, id: PanelId) => void;
 }) {
   const [engaged, setEngaged] = useState(false);
 
@@ -156,13 +143,13 @@ function ProjectCard({
     onOpen(project.slug, mode);
   };
 
-  const borderRadius = mode === "dock" ? 12 : project.radiusPx;
   const isDock = mode === "dock";
+  const borderRadius = isDock ? 12 : project.radiusPx;
 
   return (
     <a
       ref={(el) => registerRef(project.slug, el)}
-      href={`/work/${project.slug}/`}
+      href={getPanelPath(project.slug)}
       onClick={handleClick}
       onKeyDown={(e) => {
         if (
@@ -184,7 +171,7 @@ function ProjectCard({
       onBlur={() => setEngaged(false)}
       className={
         isDock
-          ? "group block w-full shrink-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent"
+          ? "group block w-full shrink-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           : "group block h-full w-full outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
       }
       aria-label={
@@ -204,17 +191,19 @@ function ProjectCard({
           shouldReduceMotion
             ? undefined
             : engaged
-              ? { scale: isDock ? 1.03 : 1.015, y: isDock ? -1 : -3 }
+              ? { scale: isDock ? 1.025 : 1.014, y: isDock ? -1 : -3 }
               : { scale: 1, y: 0 }
         }
         whileTap={shouldReduceMotion ? undefined : { scale: 0.99, y: 0 }}
         style={{ borderRadius }}
         className={`relative flex h-full w-full flex-col justify-between border border-line bg-card text-left shadow-card-rest ${
           isDock
-            ? "min-h-[54px] px-3.5 py-2.5 md:min-h-[78px] md:px-3 md:py-3"
-            : isLargest
-              ? "min-h-[196px] p-6 md:min-h-0 md:p-7"
-              : "min-h-[144px] p-5 md:min-h-0 md:p-5"
+            ? "min-h-[52px] px-3 py-2 md:min-h-[60px] md:px-3 md:py-2"
+            : variant === "hero"
+              ? "min-h-[196px] p-5 md:min-h-0 md:p-5"
+              : variant === "compact"
+                ? "min-h-[116px] p-4 md:min-h-0 md:px-4 md:py-3"
+                : "min-h-[132px] p-4 md:min-h-0 md:px-4 md:py-3.5"
         }`}
       >
         {/* Ready-made shadow layer faded by opacity — never animate box-shadow */}
@@ -228,25 +217,27 @@ function ProjectCard({
 
         <motion.div
           layout={shouldReduceMotion ? false : "position"}
-          className="relative z-10 flex items-start justify-between gap-3"
+          className="relative z-10 flex items-start justify-between gap-2.5"
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
             <span
               aria-hidden="true"
               className={
                 isDock
-                  ? "inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-                  : "inline-block h-3 w-3 shrink-0 rounded-full"
+                  ? "inline-block h-2 w-2 shrink-0 rounded-full"
+                  : "inline-block h-2.5 w-2.5 shrink-0 rounded-full"
               }
               style={{ backgroundColor: project.accentHex }}
             />
             <span
-              className={`font-display font-semibold tracking-[-0.02em] text-ink ${
+              className={`truncate font-display font-semibold tracking-[-0.02em] text-ink ${
                 isDock
-                  ? "text-sm md:text-[15px]"
-                  : isLargest
-                    ? "text-3xl md:text-4xl"
-                    : "text-xl md:text-2xl"
+                  ? "text-sm"
+                  : variant === "hero"
+                    ? "text-2xl sm:text-3xl md:text-[2rem]"
+                    : variant === "compact"
+                      ? "text-lg md:text-[1.15rem]"
+                      : "text-xl md:text-[1.35rem]"
               }`}
             >
               {isDock ? project.dockLabel : project.title}
@@ -254,7 +245,7 @@ function ProjectCard({
           </div>
 
           {!isDock && (
-            <span className="shrink-0 pt-1 text-xs text-ink-muted">
+            <span className="shrink-0 pt-0.5 text-[11px] text-ink-muted">
               {project.role}
             </span>
           )}
@@ -263,26 +254,39 @@ function ProjectCard({
         {!isDock && (
           <motion.div
             layout={shouldReduceMotion ? false : "position"}
-            className="relative z-10 mt-6 flex flex-col gap-2"
+            className={`relative z-10 flex flex-col ${
+              variant === "hero" ? "mt-4 gap-2.5" : "mt-2 gap-1.5"
+            }`}
           >
+            <CoverPreview
+              slug={project.slug}
+              active={engaged}
+              reducedMotion={shouldReduceMotion}
+            />
+
             <p
-              className={`max-w-[42ch] leading-relaxed text-ink/85 ${
-                isLargest ? "text-base md:text-[17px]" : "text-sm md:text-[15px]"
+              className={`max-w-[44ch] leading-snug text-ink/85 ${
+                variant === "hero"
+                  ? "text-[15px] md:text-base"
+                  : "text-xs sm:text-[13px]"
               }`}
             >
               {project.tagline}
             </p>
-            <div className="flex items-center justify-between gap-3 pt-1 text-xs text-ink-muted">
-              <span>{project.context}</span>
-              <span className="shrink-0 font-medium text-ink/80">Open</span>
-            </div>
+
+            {variant === "hero" && (
+              <div className="flex items-center justify-between gap-3 pt-0.5 text-xs text-ink-muted">
+                <span>{project.context}</span>
+                <span className="shrink-0 font-medium text-ink/80">Open</span>
+              </div>
+            )}
           </motion.div>
         )}
 
         {isDock && (
           <motion.span
             layout={shouldReduceMotion ? false : "position"}
-            className="relative z-10 mt-1 hidden text-[11px] leading-tight text-ink-muted md:block"
+            className="relative z-10 mt-0.5 hidden truncate text-[11px] leading-tight text-ink-muted md:block"
           >
             {project.role}
           </motion.span>
@@ -292,53 +296,279 @@ function ProjectCard({
   );
 }
 
-export function DeskPortfolio({ initialSlug }: DeskPortfolioProps) {
-  const [activeSlug, setActiveSlug] = useState<ProjectSlug | null>(initialSlug);
+function NotebookCard({
+  mode,
+  shouldReduceMotion,
+  registerRef,
+  onOpen,
+  onKeyMove,
+}: {
+  mode: "desk" | "dock";
+  shouldReduceMotion: boolean | null;
+  registerRef: (id: PanelId, el: HTMLAnchorElement | null) => void;
+  onOpen: (id: PanelId, mode: "desk" | "dock") => void;
+  onKeyMove: (e: KeyboardEvent<HTMLAnchorElement>, id: PanelId) => void;
+}) {
+  const [engaged, setEngaged] = useState(false);
+  const isDock = mode === "dock";
+
+  const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    onOpen("about", mode);
+  };
+
+  if (isDock) {
+    return (
+      <a
+        ref={(el) => registerRef("about", el)}
+        href="/about/"
+        onClick={handleClick}
+        onKeyDown={(e) => {
+          if (
+            e.key === "Enter" &&
+            !e.metaKey &&
+            !e.ctrlKey &&
+            !e.shiftKey &&
+            !e.altKey
+          ) {
+            e.preventDefault();
+            onOpen("about", mode);
+            return;
+          }
+          onKeyMove(e, "about");
+        }}
+        onPointerEnter={() => setEngaged(true)}
+        onPointerLeave={() => setEngaged(false)}
+        onFocus={() => setEngaged(true)}
+        onBlur={() => setEngaged(false)}
+        className="group block w-full shrink-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        aria-label="Switch to About"
+      >
+        <motion.div
+          layoutId={shouldReduceMotion ? undefined : "card-about"}
+          transition={{
+            layout: getLayoutTransition(shouldReduceMotion),
+            scale: shouldReduceMotion ? { duration: 0 } : QUICK_LIFT_SPRING,
+          }}
+          animate={
+            shouldReduceMotion ? undefined : engaged ? { scale: 1.025 } : { scale: 1 }
+          }
+          style={{ borderRadius: 12 }}
+          className="relative flex min-h-[52px] flex-col justify-between border border-line bg-card px-3 py-2 text-left shadow-card-rest md:min-h-[64px] md:px-3 md:py-2.5"
+        >
+          <motion.div
+            aria-hidden="true"
+            style={{ borderRadius: 12 }}
+            animate={{ opacity: engaged ? 1 : 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="pointer-events-none absolute inset-0 shadow-card-lifted"
+          />
+          <motion.div
+            layout={shouldReduceMotion ? false : "position"}
+            className="relative z-10 flex items-center gap-2"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-block h-2 w-2 shrink-0 rounded-full bg-ink/70"
+            />
+            <span className="truncate font-display text-sm font-semibold text-ink">
+              About
+            </span>
+          </motion.div>
+          <motion.span
+            layout={shouldReduceMotion ? false : "position"}
+            className="relative z-10 mt-0.5 hidden text-[11px] leading-tight text-ink-muted md:block"
+          >
+            Notebook
+          </motion.span>
+        </motion.div>
+      </a>
+    );
+  }
+
+  return (
+    <a
+      ref={(el) => registerRef("about", el)}
+      href="/about/"
+      onClick={handleClick}
+      onKeyDown={(e) => {
+        if (
+          e.key === "Enter" &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.shiftKey &&
+          !e.altKey
+        ) {
+          e.preventDefault();
+          onOpen("about", mode);
+          return;
+        }
+        onKeyMove(e, "about");
+      }}
+      onPointerEnter={() => setEngaged(true)}
+      onPointerLeave={() => setEngaged(false)}
+      onFocus={() => setEngaged(true)}
+      onBlur={() => setEngaged(false)}
+      className="group flex h-full w-full flex-col items-center justify-center rounded-2xl p-1 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+      aria-label="Open About and contact (notebook)"
+    >
+      <motion.div
+        layoutId={shouldReduceMotion ? undefined : "card-about"}
+        transition={{
+          layout: getLayoutTransition(shouldReduceMotion),
+          scale: shouldReduceMotion ? { duration: 0 } : QUICK_LIFT_SPRING,
+          y: shouldReduceMotion ? { duration: 0 } : QUICK_LIFT_SPRING,
+          rotate: shouldReduceMotion ? { duration: 0 } : QUICK_LIFT_SPRING,
+        }}
+        animate={
+          shouldReduceMotion
+            ? undefined
+            : engaged
+              ? { scale: 1.035, y: -4, rotate: 1.5 }
+              : { scale: 1, y: 0, rotate: -1 }
+        }
+        whileTap={shouldReduceMotion ? undefined : { scale: 0.985, y: 0 }}
+        style={{ borderRadius: 12 }}
+        className="relative flex flex-col items-center justify-center"
+      >
+        <img
+          src="/desk/notebook.webp"
+          alt="Spiral notebook and pen"
+          width={334}
+          height={452}
+          className="h-32 w-auto object-contain select-none md:h-36 lg:h-40 cutout-shadow"
+          draggable={false}
+        />
+        <span className="mt-1 rounded-full border border-line/80 bg-card/90 px-2.5 py-0.5 text-[11px] font-medium text-ink/85">
+          About · Notebook
+        </span>
+      </motion.div>
+    </a>
+  );
+}
+
+function DrumsticksObject({
+  shouldReduceMotion,
+}: {
+  shouldReduceMotion: boolean | null;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const [hitCount, setHitCount] = useState(0);
+
+  const triggerFill = () => {
+    playTomFill();
+    setHitCount((n) => n + 1);
+  };
+
+  return (
+    <motion.button
+      type="button"
+      onClick={triggerFill}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
+      animate={
+        shouldReduceMotion
+          ? undefined
+          : hovered
+            ? { rotate: -3, scale: 1.02 }
+            : { rotate: 0, scale: 1 }
+      }
+      whileTap={shouldReduceMotion ? undefined : { rotate: 4, scale: 0.97 }}
+      transition={{ duration: 0.16, ease: "easeOut" }}
+      style={{ transformOrigin: "20% 50%", borderRadius: 28 }}
+      className="flex h-full min-h-[76px] w-full cursor-pointer flex-col justify-between border border-dashed border-line bg-shape/85 px-4 py-3 text-left text-ink-muted hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent"
+      aria-label="Play a short drum fill"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-display text-sm font-medium text-ink/85">
+          Drumsticks
+        </span>
+        <span className="text-[11px] text-ink-muted">
+          {hitCount > 0 ? "Fill played" : "Tap for fill"}
+        </span>
+      </div>
+      {/* Simple paired stick lines until real overhead photo arrives */}
+      <div aria-hidden="true" className="mt-2 flex flex-col gap-1.5">
+        <motion.span
+          animate={
+            shouldReduceMotion
+              ? undefined
+              : hovered
+                ? { x: 2, rotate: -1.5 }
+                : { x: 0, rotate: 0 }
+          }
+          transition={{ duration: 0.14 }}
+          className="block h-1.5 w-3/4 rounded-full bg-ink/25"
+        />
+        <motion.span
+          animate={
+            shouldReduceMotion
+              ? undefined
+              : hovered
+                ? { x: -1, rotate: 2 }
+                : { x: 0, rotate: 0 }
+          }
+          transition={{ duration: 0.14 }}
+          className="block h-1.5 w-2/3 rounded-full bg-ink/20"
+        />
+      </div>
+    </motion.button>
+  );
+}
+
+export function DeskPortfolio({ initialPanel }: DeskPortfolioProps) {
+  const [activePanel, setActivePanel] = useState<PanelId | null>(initialPanel);
+  const [mobileCoverPanel, setMobileCoverPanel] = useState<PanelId | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const isMobile = useIsMobile();
   const dragControls = useDragControls();
 
-  const deskCardRefs = useRef<Partial<Record<ProjectSlug, HTMLAnchorElement | null>>>({});
-  const dockCardRefs = useRef<Partial<Record<ProjectSlug, HTMLAnchorElement | null>>>({});
+  const deskCardRefs = useRef<Partial<Record<PanelId, HTMLAnchorElement | null>>>({});
+  const dockCardRefs = useRef<Partial<Record<PanelId, HTMLAnchorElement | null>>>({});
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const panelBodyRef = useRef<HTMLDivElement | null>(null);
 
-  const lastActiveSlugRef = useRef<ProjectSlug | null>(initialSlug);
-  const wasOpenRef = useRef<boolean>(initialSlug !== null);
+  const lastActiveRef = useRef<PanelId | null>(initialPanel);
+  const wasOpenRef = useRef<boolean>(initialPanel !== null);
   const pendingBackRef = useRef(false);
-  const reopenedSlugRef = useRef<ProjectSlug | null>(null);
+  const reopenedRef = useRef<PanelId | null>(null);
 
   const registerDeskRef = useCallback(
-    (slug: ProjectSlug, el: HTMLAnchorElement | null) => {
-      deskCardRefs.current[slug] = el;
+    (id: PanelId, el: HTMLAnchorElement | null) => {
+      deskCardRefs.current[id] = el;
     },
     []
   );
 
   const registerDockRef = useCallback(
-    (slug: ProjectSlug, el: HTMLAnchorElement | null) => {
-      dockCardRefs.current[slug] = el;
+    (id: PanelId, el: HTMLAnchorElement | null) => {
+      dockCardRefs.current[id] = el;
     },
     []
   );
 
-  const openProject = useCallback(
-    (slug: ProjectSlug, source: "desk" | "dock") => {
-      if (activeSlug === slug) return;
+  const openPanel = useCallback(
+    (id: PanelId, source: "desk" | "dock") => {
+      if (activePanel === id) return;
 
-      lastActiveSlugRef.current = slug;
-      setActiveSlug(slug);
+      lastActiveRef.current = id;
+      setMobileCoverPanel(null);
+      setActivePanel(id);
 
       if (typeof window === "undefined") return;
-      const targetPath = `/work/${slug}/`;
+      const targetPath = getPanelPath(id);
 
       if (pendingBackRef.current) {
-        // User reopened mid-back-pop; restore cleanly once popstate settles.
-        reopenedSlugRef.current = slug;
+        reopenedRef.current = id;
         return;
       }
 
-      if (source === "desk" || activeSlug === null) {
+      if (source === "desk" || activePanel === null) {
         const nextState: HistoryDeskState = { deskEntry: true, depth: 1 };
         if (window.location.pathname !== targetPath) {
           window.history.pushState(nextState, "", targetPath);
@@ -354,18 +584,19 @@ export function DeskPortfolio({ initialSlug }: DeskPortfolioProps) {
         }
       }
     },
-    [activeSlug]
+    [activePanel]
   );
 
-  const closeProject = useCallback(() => {
-    if (activeSlug === null) return;
+  const closePanel = useCallback(() => {
+    if (activePanel === null) return;
 
-    lastActiveSlugRef.current = activeSlug;
-    setActiveSlug(null);
+    lastActiveRef.current = activePanel;
+    setMobileCoverPanel(null);
+    setActivePanel(null);
 
     if (typeof window === "undefined") return;
-    if (reopenedSlugRef.current !== null) {
-      reopenedSlugRef.current = null;
+    if (reopenedRef.current !== null) {
+      reopenedRef.current = null;
       return;
     }
 
@@ -380,69 +611,81 @@ export function DeskPortfolio({ initialSlug }: DeskPortfolioProps) {
         "/"
       );
     }
-  }, [activeSlug]);
+  }, [activePanel]);
+
+  // Play cover micro-preview briefly when a project panel opens on phones.
+  useEffect(() => {
+    if (!activePanel || activePanel === "about") return;
+    const id = setTimeout(() => setMobileCoverPanel(activePanel), 220);
+    return () => clearTimeout(id);
+  }, [activePanel]);
 
   // Browser Back / Forward drives the exact same reverse morph.
   useEffect(() => {
     const onPopState = () => {
-      if (reopenedSlugRef.current !== null) {
-        const slugToRestore = reopenedSlugRef.current;
-        reopenedSlugRef.current = null;
+      if (reopenedRef.current !== null) {
+        const idToRestore = reopenedRef.current;
+        reopenedRef.current = null;
         pendingBackRef.current = false;
         window.history.pushState(
           { deskEntry: true, depth: 1 } satisfies HistoryDeskState,
           "",
-          `/work/${slugToRestore}/`
+          getPanelPath(idToRestore)
         );
-        setActiveSlug(slugToRestore);
+        setActivePanel(idToRestore);
         return;
       }
 
       pendingBackRef.current = false;
-      const slugFromUrl = parseProjectSlugFromPath(window.location.pathname);
-      if (slugFromUrl) {
-        lastActiveSlugRef.current = slugFromUrl;
+      const nextId = parsePanelIdFromPath(window.location.pathname);
+      if (nextId) {
+        lastActiveRef.current = nextId;
       }
-      setActiveSlug(slugFromUrl);
+      setActivePanel(nextId);
     };
 
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  // Esc closes the open case study.
+  // Esc closes the open panel.
   useEffect(() => {
-    if (!activeSlug) return;
+    if (!activePanel) return;
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        closeProject();
+        closePanel();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeSlug, closeProject]);
+  }, [activePanel, closePanel]);
 
-  // Prevent background desk scroll while panel is open.
+  // Sync tab title and prevent background scroll while open.
   useEffect(() => {
-    if (!activeSlug) {
+    if (!activePanel) {
       document.title = "Pranjal Thakur";
       return;
     }
-    const project = getProjectBySlug(activeSlug);
-    document.title = project
-      ? `${project.title} — Pranjal Thakur`
-      : "Pranjal Thakur";
+    if (activePanel === "about") {
+      document.title = "About — Pranjal Thakur";
+    } else {
+      const project = getProjectBySlug(activePanel);
+      document.title = project
+        ? `${project.title} — Pranjal Thakur`
+        : "Pranjal Thakur";
+    }
+
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [activeSlug]);
+  }, [activePanel]);
 
-  // Move focus into the dialog on open, and restore focus to the active card on close.
+  // Focus Close on open; restore focus to active card on close.
   useEffect(() => {
-    if (activeSlug !== null) {
+    if (activePanel !== null) {
       if (!wasOpenRef.current) {
         wasOpenRef.current = true;
         const id = requestAnimationFrame(() => {
@@ -458,21 +701,21 @@ export function DeskPortfolio({ initialSlug }: DeskPortfolioProps) {
 
     if (wasOpenRef.current) {
       wasOpenRef.current = false;
-      const slugToFocus = lastActiveSlugRef.current;
-      if (slugToFocus) {
+      const idToFocus = lastActiveRef.current;
+      if (idToFocus) {
         const id = requestAnimationFrame(() => {
-          deskCardRefs.current[slugToFocus]?.focus({ preventScroll: false });
+          deskCardRefs.current[idToFocus]?.focus({ preventScroll: false });
         });
         return () => cancelAnimationFrame(id);
       }
     }
-  }, [activeSlug]);
+  }, [activePanel]);
 
-  // Allow arrow keys to move focus between cards on the desk or inside the dock.
-  const handleCardKeyMove = useCallback(
+  // Arrow-key movement across desk cards + notebook, or across docked cards.
+  const handleKeyMove = useCallback(
     (
       e: KeyboardEvent<HTMLAnchorElement>,
-      slug: ProjectSlug,
+      id: PanelId,
       source: "desk" | "dock"
     ) => {
       if (
@@ -486,113 +729,174 @@ export function DeskPortfolio({ initialSlug }: DeskPortfolioProps) {
 
       const pool =
         source === "desk"
-          ? PROJECTS.map((p) => p.slug)
-          : PROJECTS.filter((p) => p.slug !== activeSlug).map((p) => p.slug);
+          ? ALL_PANEL_IDS
+          : ALL_PANEL_IDS.filter((item) => item !== activePanel);
 
       if (pool.length <= 1) return;
-      const idx = pool.indexOf(slug);
+      const idx = pool.indexOf(id);
       if (idx === -1) return;
 
       e.preventDefault();
       const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
-      const nextSlug = pool[(idx + step + pool.length) % pool.length];
+      const nextId = pool[(idx + step + pool.length) % pool.length];
       const refs = source === "desk" ? deskCardRefs.current : dockCardRefs.current;
-      refs[nextSlug]?.focus();
+      refs[nextId]?.focus();
     },
-    [activeSlug]
+    [activePanel]
   );
 
-  const activeProject = activeSlug ? getProjectBySlug(activeSlug) ?? null : null;
-  const dockedProjects = activeSlug
-    ? PROJECTS.filter((project) => project.slug !== activeSlug)
+  const activeProject =
+    activePanel && activePanel !== "about"
+      ? getProjectBySlug(activePanel) ?? null
+      : null;
+  const isAboutOpen = activePanel === "about";
+
+  const dockedIds = activePanel
+    ? ALL_PANEL_IDS.filter((id) => id !== activePanel)
     : [];
 
   const panelRadius = isMobile ? 20 : 24;
+
+  const projectVariant = (slug: ProjectEntry["slug"]) => {
+    if (slug === "sat-sa") return "hero";
+    if (slug === "esol-fps" || slug === "dupclean") return "compact";
+    return "medium";
+  };
 
   return (
     <LayoutGroup>
       {/* Always-mounted overhead desk */}
       <main
-        className="mx-auto flex min-h-dvh w-full max-w-[1160px] flex-col px-4 py-6 sm:px-7 md:h-dvh md:max-h-[920px] md:px-10 md:py-8"
-        aria-hidden={activeProject !== null}
-        inert={activeProject !== null || undefined}
+        className="mx-auto flex min-h-dvh w-full max-w-[1200px] flex-col px-4 py-6 sm:px-7 md:h-dvh md:max-h-[900px] md:px-9 md:py-5"
+        aria-hidden={activePanel !== null}
+        inert={activePanel !== null || undefined}
       >
-        <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-12 md:grid-rows-[auto_minmax(108px,1fr)_minmax(108px,1fr)_minmax(88px,0.9fr)_minmax(76px,0.75fr)_auto] md:gap-5">
+        <div className="grid flex-1 grid-cols-1 gap-4 md:min-h-0 md:grid-cols-12 md:grid-rows-[auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.16fr)_minmax(0,0.86fr)_minmax(0,0.98fr)] md:gap-3">
           {/* Identity */}
-          <header className="flex flex-col justify-start pb-2 md:col-start-1 md:col-span-7 md:row-start-1 md:pb-0">
-            <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl md:text-[2.6rem]">
+          <header className="flex flex-col justify-center pb-1 md:col-start-1 md:col-span-7 md:row-start-1 md:pb-0">
+            <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl md:text-[2.25rem] md:leading-tight">
               Pranjal Thakur
             </h1>
-            <p className="mt-1.5 max-w-[44ch] text-sm leading-relaxed text-ink-muted sm:text-[15px]">
+            <p className="mt-0.5 max-w-[44ch] text-sm leading-relaxed text-ink-muted">
               Software, PC optimization, editing and mixing.
             </p>
           </header>
 
-          {/* Two Phase 1 interactive project cards */}
-          {PROJECTS.map((project, index) => {
-            const isActive = activeSlug === project.slug;
-            const isInDock = activeSlug !== null && !isActive;
-
+          {/* All 5 project cards */}
+          {PROJECTS.map((project) => {
+            const lifted = activePanel !== null;
+            const variant = projectVariant(project.slug);
             return (
               <div
                 key={project.slug}
                 className={`${project.deskSlot} min-w-0`}
               >
-                {isActive || isInDock ? (
+                {lifted ? (
                   <div
                     aria-hidden="true"
                     style={{ borderRadius: project.radiusPx }}
                     className={`h-full w-full border border-dashed border-line/70 bg-desk-edge/45 ${
-                      index === 0 ? "min-h-[196px] md:min-h-0" : "min-h-[144px] md:min-h-0"
+                      variant === "hero" ? "min-h-[196px] md:min-h-0" : "min-h-[120px] md:min-h-0"
                     }`}
                   />
                 ) : (
                   <ProjectCard
                     project={project}
                     mode="desk"
-                    isLargest={index === 0}
+                    variant={variant}
                     shouldReduceMotion={shouldReduceMotion}
                     registerRef={registerDeskRef}
-                    onOpen={openProject}
-                    onKeyMove={(e, slug) => handleCardKeyMove(e, slug, "desk")}
+                    onOpen={openPanel}
+                    onKeyMove={(e, id) => handleKeyMove(e, id, "desk")}
                   />
                 )}
               </div>
             );
           })}
 
-          {/* Five plain placeholder desk objects (photos & actions land in Phase 2–3) */}
-          {DESK_OBJECTS.map((obj) => (
-            <DeskObjectShape
-              key={obj.id}
-              label={obj.label}
-              note={obj.note}
-              radiusPx={obj.radiusPx}
-              className={`${obj.deskSlot} min-h-[72px] md:min-h-0`}
+          {/* Notebook cut-out -> opens About */}
+          <div className="min-w-0 md:col-start-10 md:col-span-3 md:row-start-1 md:row-span-2">
+            {activePanel !== null ? (
+              <div
+                aria-hidden="true"
+                className="h-full min-h-[150px] w-full rounded-xl border border-dashed border-line/70 bg-desk-edge/40 md:min-h-0"
+              />
+            ) : (
+              <NotebookCard
+                mode="desk"
+                shouldReduceMotion={shouldReduceMotion}
+                registerRef={registerDeskRef}
+                onOpen={openPanel}
+                onKeyMove={(e, id) => handleKeyMove(e, id, "desk")}
+              />
+            )}
+          </div>
+
+          {/* Headphones — strictly non-clickable until real before/after audio samples arrive */}
+          <div
+            className="pointer-events-none flex min-h-[76px] select-none flex-col justify-between border border-dashed border-line bg-shape/75 px-4 py-3 text-ink-muted md:col-start-7 md:col-span-3 md:row-start-2 md:min-h-0"
+            style={{ borderRadius: 28 }}
+            aria-label="Headphones — Edit and mix inactive until audio samples are supplied"
+          >
+            <span className="font-display text-sm font-medium text-ink/70">
+              Headphones
+            </span>
+            <span className="mt-1 text-xs leading-snug text-ink-muted">
+              Edit and mix · waiting on samples
+            </span>
+          </div>
+
+          {/* Mouse cut-out beside esol.fps */}
+          <div className="flex items-center justify-center py-1 md:col-start-4 md:col-span-1 md:row-start-4 md:row-span-2 md:py-0">
+            <img
+              src="/desk/mouse.webp"
+              alt="Gaming mouse resting beside esol.fps"
+              width={238}
+              height={386}
+              className="h-28 w-auto object-contain select-none md:h-32 cutout-shadow"
+              draggable={false}
             />
-          ))}
+          </div>
+
+          {/* Laptop cut-out (from uploaded closed lid file; terminal arrives in Phase 3) */}
+          <div className="flex flex-col items-center justify-center py-1 md:col-start-5 md:col-span-4 md:row-start-4 md:row-span-2 md:py-0">
+            <img
+              src="/desk/laptop.webp"
+              alt="Laptop lid"
+              width={588}
+              height={409}
+              className="h-32 w-auto object-contain select-none md:h-36 lg:h-40 cutout-shadow"
+              draggable={false}
+            />
+            <span className="mt-1 text-[11px] text-ink-muted">Laptop</span>
+          </div>
+
+          {/* Drumsticks — twitch on hover, synthesized tom fill on tap */}
+          <div className="min-w-0 md:col-start-1 md:col-span-3 md:row-start-5 md:row-span-1">
+            <DrumsticksObject shouldReduceMotion={shouldReduceMotion} />
+          </div>
         </div>
       </main>
 
       {/* Scrim backdrop */}
       <AnimatePresence>
-        {activeProject && (
+        {activePanel && (
           <motion.div
             key="desk-scrim"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_OUT}
-            onClick={closeProject}
+            onClick={closePanel}
             className="fixed inset-0 z-30 bg-ink/28"
             aria-hidden="true"
           />
         )}
       </AnimatePresence>
 
-      {/* Fixed dock + open case-study stage */}
+      {/* Fixed dock + open case-study / About stage */}
       <AnimatePresence>
-        {activeProject && (
+        {activePanel && (
           <motion.div
             key="desk-stage"
             layoutRoot
@@ -602,32 +906,54 @@ export function DeskPortfolio({ initialSlug }: DeskPortfolioProps) {
             transition={shouldReduceMotion ? FADE_OUT : undefined}
             className="pointer-events-none fixed inset-0 z-40 flex flex-col-reverse gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:flex-row md:items-stretch md:gap-4 md:p-6"
           >
-            {/* Dock: bottom row on phone, left vertical rail on desktop */}
+            {/* Dock: horizontal scroll row on phone, vertical rail on desktop */}
             <nav
-              aria-label="Other projects"
-              className="pointer-events-auto flex shrink-0 items-stretch gap-2.5 overflow-x-auto p-1 md:w-[184px] md:flex-col md:overflow-visible md:p-1.5"
+              aria-label="Other desk items"
+              className="pointer-events-auto flex shrink-0 items-stretch gap-2 overflow-x-auto p-1 md:w-[186px] md:flex-col md:overflow-x-hidden md:overflow-y-auto md:p-2"
             >
-              {dockedProjects.map((project) => (
-                <div
-                  key={project.slug}
-                  className="min-w-[132px] flex-1 md:min-w-0 md:flex-none"
-                >
-                  <ProjectCard
-                    project={project}
-                    mode="dock"
-                    isLargest={false}
-                    shouldReduceMotion={shouldReduceMotion}
-                    registerRef={registerDockRef}
-                    onOpen={openProject}
-                    onKeyMove={(e, slug) => handleCardKeyMove(e, slug, "dock")}
-                  />
-                </div>
-              ))}
+              {dockedIds.map((id) => {
+                if (id === "about") {
+                  return (
+                    <div
+                      key="about"
+                      className="min-w-[112px] shrink-0 md:min-w-0 md:w-full"
+                    >
+                      <NotebookCard
+                        mode="dock"
+                        shouldReduceMotion={shouldReduceMotion}
+                        registerRef={registerDockRef}
+                        onOpen={openPanel}
+                        onKeyMove={(e, itemId) => handleKeyMove(e, itemId, "dock")}
+                      />
+                    </div>
+                  );
+                }
+
+                const project = getProjectBySlug(id);
+                if (!project) return null;
+
+                return (
+                  <div
+                    key={project.slug}
+                    className="min-w-[122px] shrink-0 md:min-w-0 md:w-full"
+                  >
+                    <ProjectCard
+                      project={project}
+                      mode="dock"
+                      variant="compact"
+                      shouldReduceMotion={shouldReduceMotion}
+                      registerRef={registerDockRef}
+                      onOpen={openPanel}
+                      onKeyMove={(e, itemId) => handleKeyMove(e, itemId, "dock")}
+                    />
+                  </div>
+                );
+              })}
             </nav>
 
-            {/* Open case-study panel wrapper (handles mobile swipe-down cleanly outside layoutId) */}
+            {/* Open panel wrapper (mobile swipe-down sits cleanly outside layoutId) */}
             <motion.div
-              className="pointer-events-auto flex min-h-0 flex-1 flex-col md:mx-auto md:max-w-[820px]"
+              className="pointer-events-auto flex min-h-0 flex-1 flex-col md:mx-auto md:max-w-[840px]"
               drag={isMobile && !shouldReduceMotion ? "y" : false}
               dragControls={dragControls}
               dragListener={false}
@@ -635,18 +961,16 @@ export function DeskPortfolio({ initialSlug }: DeskPortfolioProps) {
               dragElastic={{ top: 0, bottom: 0.55 }}
               onDragEnd={(_, info) => {
                 if (info.offset.y > 90 || info.velocity.y > 500) {
-                  closeProject();
+                  closePanel();
                 }
               }}
             >
               <motion.section
-                key={activeProject.slug}
+                key={activePanel}
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="case-study-title"
-                layoutId={
-                  shouldReduceMotion ? undefined : `card-${activeProject.slug}`
-                }
+                aria-labelledby="desk-panel-title"
+                layoutId={shouldReduceMotion ? undefined : `card-${activePanel}`}
                 transition={{
                   layout: getLayoutTransition(shouldReduceMotion),
                 }}
@@ -660,7 +984,7 @@ export function DeskPortfolio({ initialSlug }: DeskPortfolioProps) {
                       dragControls.start(e);
                     }
                   }}
-                  className="touch-none md:touch-auto border-b border-line/70 px-5 pt-3 pb-4 md:px-8 md:pt-6 md:pb-5"
+                  className="touch-none border-b border-line/70 px-5 pt-3 pb-4 md:touch-auto md:px-8 md:pt-6 md:pb-5"
                 >
                   <div
                     aria-hidden="true"
@@ -670,27 +994,31 @@ export function DeskPortfolio({ initialSlug }: DeskPortfolioProps) {
                   <div className="flex items-start justify-between gap-4">
                     <motion.div
                       layout={shouldReduceMotion ? false : "position"}
-                      className="flex items-center gap-3"
+                      className="flex items-center gap-3 min-w-0"
                     >
                       <span
                         aria-hidden="true"
                         className="inline-block h-3 w-3 shrink-0 rounded-full"
-                        style={{ backgroundColor: activeProject.accentHex }}
+                        style={{
+                          backgroundColor: activeProject
+                            ? activeProject.accentHex
+                            : "#1e1d1a",
+                        }}
                       />
                       <h2
-                        id="case-study-title"
-                        className="font-display text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl md:text-4xl"
+                        id="desk-panel-title"
+                        className="truncate font-display text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl md:text-4xl"
                       >
-                        {activeProject.title}
+                        {activeProject ? activeProject.title : "About"}
                       </h2>
                     </motion.div>
 
                     <button
                       ref={closeButtonRef}
                       type="button"
-                      onClick={closeProject}
+                      onClick={closePanel}
                       className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-desk/70 px-3 text-sm font-medium text-ink hover:bg-desk-edge focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      aria-label={`Close ${activeProject.title}`}
+                      aria-label={`Close ${activeProject ? activeProject.title : "About"}`}
                     >
                       <CloseIcon />
                       <span>Close</span>
@@ -704,51 +1032,126 @@ export function DeskPortfolio({ initialSlug }: DeskPortfolioProps) {
                   layoutScroll
                   className="min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8 md:py-7"
                 >
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={
-                      shouldReduceMotion
-                        ? { duration: 0.16, ease: "easeOut" }
-                        : {
-                            duration: 0.2,
-                            delay: 0.22,
-                            ease: "easeOut",
-                          }
-                    }
-                    className="flex max-w-[62ch] flex-col gap-6"
-                  >
+                  {isAboutOpen ? (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0.16, ease: "easeOut" }
+                          : { duration: 0.2, delay: 0.22, ease: "easeOut" }
+                      }
+                      className="flex max-w-[66ch] flex-col gap-6"
+                    >
+                      <p className="text-lg leading-relaxed text-ink sm:text-xl">
+                        {ABOUT_CONTENT.lead}
+                      </p>
+
+                      <div className="flex flex-col gap-3.5 border-t border-line/60 pt-5 text-[15px] leading-relaxed text-ink/90 sm:text-base">
+                        {ABOUT_CONTENT.paragraphs.map((text, idx) => (
+                          <p key={idx}>{text}</p>
+                        ))}
+                      </div>
+
+                      <div className="border-t border-line/60 pt-5">
+                        <h3 className="font-display text-sm font-semibold text-ink">
+                          Contact
+                        </h3>
+                        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2.5 text-sm">
+                          {ABOUT_CONTENT.contact.map((item) => (
+                            <li key={item.href}>
+                              <a
+                                href={item.href}
+                                target={item.href.startsWith("mailto:") ? undefined : "_blank"}
+                                rel={item.href.startsWith("mailto:") ? undefined : "noreferrer"}
+                                className="inline-flex items-center gap-1 border-b border-ink/35 pb-0.5 font-medium text-ink hover:border-accent hover:text-accent"
+                              >
+                                <span>{item.label}</span>
+                                <ArrowUpRightIcon />
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <CommitHeatmap />
+
+                      <p className="border-t border-line/60 pt-4 text-sm text-ink-muted">
+                        {ABOUT_CONTENT.education}
+                      </p>
+                    </motion.div>
+                  ) : activeProject ? (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0.16, ease: "easeOut" }
+                          : { duration: 0.2, delay: 0.22, ease: "easeOut" }
+                      }
+                      className="flex max-w-[66ch] flex-col gap-6"
+                    >
                       <div>
                         <p className="text-lg leading-relaxed text-ink sm:text-xl">
                           {activeProject.tagline}
                         </p>
-                        <p className="mt-2 text-sm text-ink-muted">
+                        <p className="mt-1.5 text-sm text-ink-muted">
                           {activeProject.role} · {activeProject.context}
                         </p>
                       </div>
 
-                      <div className="border-t border-line/60 pt-5">
-                        <p className="text-[15px] leading-relaxed text-ink/90 sm:text-base">
-                          {activeProject.summary}
+                      {/* Cover preview runs on open on phone viewports */}
+                      <div className="md:hidden">
+                        <CoverPreview
+                          slug={activeProject.slug}
+                          active={mobileCoverPanel === activeProject.slug}
+                          reducedMotion={shouldReduceMotion}
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-5 border-t border-line/60 pt-5">
+                        {activeProject.sections.map((section) => (
+                          <div key={section.heading}>
+                            <h3 className="font-display text-sm font-semibold text-ink">
+                              {section.heading}
+                            </h3>
+                            <p className="mt-1.5 text-[15px] leading-relaxed text-ink/90 sm:text-base">
+                              {section.body}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+
+                      {activeProject.fpsBenchmark && (
+                        <FpsComparisonChart
+                          contextLabel={activeProject.fpsBenchmark.contextLabel}
+                          note={activeProject.fpsBenchmark.note}
+                          rows={activeProject.fpsBenchmark.rows}
+                        />
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-5 pt-1">
+                        {activeProject.links.map((link) => (
+                          <a
+                            key={link.href}
+                            href={link.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 border-b border-ink/40 pb-0.5 text-sm font-medium text-ink hover:border-accent hover:text-accent"
+                          >
+                            <span>{link.label}</span>
+                            <ArrowUpRightIcon />
+                          </a>
+                        ))}
+                      </div>
+
+                      {activeProject.draftNote && (
+                        <p className="border-l-2 border-line pl-3.5 text-xs leading-relaxed text-ink-muted">
+                          {activeProject.draftNote}
                         </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-4 pt-1">
-                        <a
-                          href={activeProject.repoUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 border-b border-ink/40 pb-0.5 text-sm font-medium text-ink hover:border-accent hover:text-accent"
-                        >
-                          <span>{activeProject.repoLabel}</span>
-                          <ArrowUpRightIcon />
-                        </a>
-                      </div>
-
-                      <p className="mt-2 border-l-2 border-line pl-3.5 text-xs leading-relaxed text-ink-muted">
-                        {activeProject.stageNote}
-                      </p>
-                  </motion.div>
+                      )}
+                    </motion.div>
+                  ) : null}
                 </motion.div>
               </motion.section>
             </motion.div>

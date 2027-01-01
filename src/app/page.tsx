@@ -1,5 +1,5 @@
 import { DeskPortfolio } from "@/components/desk-portfolio";
 
 export default function HomePage() {
-  return <DeskPortfolio initialSlug={null} />;
+  return <DeskPortfolio initialPanel={null} />;
 }
