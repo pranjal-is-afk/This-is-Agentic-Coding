@@ -1,6 +1,16 @@
 {
-  "count": 28,
+  "count": 30,
   "commits": [
+    {
+      "hash": "ec54f37",
+      "date": "2027-01-01",
+      "subject": "fix: add previews block to wrangler.jsonc for Workers Builds PR checks"
+    },
+    {
+      "hash": "eae5e2f",
+      "date": "2027-01-01",
+      "subject": "docs: refresh git-log data and update PROGRESS.md"
+    },
     {
       "hash": "956d565",
       "date": "2027-01-01",
