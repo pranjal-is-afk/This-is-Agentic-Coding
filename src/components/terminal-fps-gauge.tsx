@@ -83,7 +83,7 @@ export function TerminalFpsGauge() {
           accessibility={{
             label: "Live frame rate",
             valueLabel: "Frames per second",
-            formatValue: (v) => `${Math.round((v / 100) * FPS_SCALE_MAX)} fps`,
+            formatValue: (v) => `${Math.round(v)} fps`,
           }}
           activeFill="#8fc0ce"
           centerValue={metrics.fps}

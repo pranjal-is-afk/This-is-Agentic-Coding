@@ -18,10 +18,6 @@ import {
 import dynamic from "next/dynamic";
 import { CoverPreview } from "@/components/cover-previews";
 import {
-  CommitHeatmap,
-  FpsComparisonChart,
-} from "@/components/portfolio-charts";
-import {
   ABOUT_CONTENT,
   PROJECTS,
   getPanelPath,
@@ -31,6 +27,18 @@ import {
   type ProjectEntry,
 } from "@/data/projects";
 import { playTomFill } from "@/lib/audio";
+
+const CommitHeatmap = dynamic(() =>
+  import("@/components/portfolio-charts").then((mod) => ({
+    default: mod.CommitHeatmap,
+  }))
+);
+
+const FpsComparisonChart = dynamic(() =>
+  import("@/components/portfolio-charts").then((mod) => ({
+    default: mod.FpsComparisonChart,
+  }))
+);
 
 const DeskTerminal = dynamic(
   () =>
